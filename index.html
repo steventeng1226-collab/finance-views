@@ -125,7 +125,7 @@ label.f .req{color:var(--red)} label.f .hint{font-weight:500;color:var(--ink2);f
 </nav>
 <script>
 'use strict';
-const APP_VERSION='v1.6.0';
+const APP_VERSION='v1.7.0';
 const DEFAULT_CATS=['市場判讀','總經利率','產業','個股','投資心法'];
 const RATES=['說中','部分','沒說中','還看不出'];
 let CARDS=[],CATS=DEFAULT_CATS.slice();
@@ -315,7 +315,7 @@ async function viewEdit(id,share){
 function setMsg(t){FMSG=t;const el=$('#fMsg');if(el){el.textContent=t;el.style.display=t?'':'none';}}
 function renderForm(){const m=$('#main');const isNew=FID==='new';const cats=CATS.includes(F.cat)||!F.cat?CATS:[...CATS,F.cat];
   const shows=[...new Set(CARDS.map(c=>c.show).filter(Boolean))],evs=[...new Set(CARDS.map(c=>c.event).filter(Boolean))],spk=[...new Set(CARDS.flatMap(c=>c.speakers))];
-  const srcTxt={'圖上':'圖上印的日期','檔案':'檔案日期，不一定是節目當天','手動':'自己填的'}[F.dateSrc]||'';
+  const srcTxt={'圖上':'圖上印的日期','檔名':'檔名上的日期','檔案':'檔案日期，不一定是節目當天','手動':'自己填的'}[F.dateSrc]||'';
   m.innerHTML=`${isNew?`<div class="sec"><div class="st">選檔案</div>
     <div class="note" style="margin:0 0 6px">一頁圖：可以一次選多張，一張一筆。簡報：選一份 PDF，整份算一筆。</div>
     <div class="btns" style="margin-top:0"><label class="btn pri">＋選一頁圖<input type="file" accept="image/*" multiple id="fImg" hidden></label><label class="btn pri">＋選簡報 PDF<input type="file" accept="application/pdf,.pdf" id="fPdf" hidden></label></div></div>`:''}
@@ -346,7 +346,7 @@ function renderForm(){const m=$('#main');const isNew=FID==='new';const cats=CATS
   if($('#fDel'))$('#fDel').onclick=()=>delCard(cardById(F.id));}
 async function handleFiles(files){if(FBUSY){toast('還在處理上一批，請稍候');return;}
   const pdf=files.find(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));const imgs=files.filter(f=>/^image\//.test(f.type));
-  if(pdf)return loadPdf(pdf);
+  if(pdf){const k=await pick('這份 PDF 要怎麼放？',['每頁一筆（一頁圖）','整份一筆（簡報）']);if(k===0)return pdfSplit(pdf);if(k===1)return loadPdf(pdf);return;}
   if(!imgs.length){alert('只支援圖片或 PDF。');return;}
   if(imgs.length>1)return batchImport(imgs);
   return loadSingle(imgs[0]);}
@@ -356,7 +356,7 @@ async function loadSingle(f){FBUSY=true;try{setMsg('處理圖片中…');const d
   catch(e){setMsg('');alert('圖片讀取失敗：'+f.name);FBUSY=false;return;}
   FBUSY=false;if(aiOn())runAiForm(false);}
 async function loadPdf(f){FBUSY=true;try{setMsg('讀取 PDF 中…');const pages=await pdfToImages(f,(i,n)=>setMsg(`轉換簡報頁面 ${i}／${n}…`));
-    const keep=F.id;F=newCard();F.id=keep;F.type='deck';F.fileName=f.name;F.title=stripExt(f.name);F.date=fileDate(f);F.dateApprox=true;F.dateSrc='檔案';
+    const keep=F.id;F=newCard();F.id=keep;F.type='deck';F.fileName=f.name;F.title=stripExt(f.name);setDateFrom(F,f);
     FIMGS=pages.map(d=>({id:uid(),data:d}));FNEW=new Set(FIMGS.map(o=>o.id));setMsg('');renderForm();}
   catch(e){setMsg('PDF 讀取失敗：'+(e.message||e));FBUSY=false;return;}
   FBUSY=false;if(aiOn())runAiForm(false);}
@@ -388,6 +388,27 @@ async function saveForm(){if(FBUSY&&!confirm('AI 還在分析，現在儲存就�
 async function delCard(c){if(!c||!confirm('刪除「'+c.title+'」？\n手機和 Google Sheets 上的資料都會刪除，無法復原。'))return;
   for(const i of c.images){await DB.del('images',i);IMG.delete(i);}await DB.del('cards',c.id);CARDS=CARDS.filter(x=>x.id!==c.id);queueDelete(c.id);
   F=null;FID=null;toast('已刪除');location.hash='#/home';}
+function nameDate(n){const m=String(n||'').match(/(20\d{2})[-_.年](\d{1,2})[-_.月](\d{1,2})/);return m?normDate(`${m[1]}-${m[2]}-${m[3]}`):'';}
+function setDateFrom(c,f){const d=nameDate(f.name);if(d){c.date=d;c.dateApprox=false;c.dateSrc='檔名';}else{c.date=fileDate(f);c.dateApprox=true;c.dateSrc='檔案';}}
+function pick(title,opts){return new Promise(res=>{const b=document.createElement('div');b.className='modal';
+  b.innerHTML=`<div class="box"><div style="font-weight:700;font-size:16px;margin-bottom:10px">${esc(title)}</div>${opts.map((o,i)=>`<button class="btn ${i?'':'pri'}" data-k="${i}" style="display:block;width:100%;margin-bottom:8px;padding:11px">${esc(o)}</button>`).join('')}<button class="btn" data-k="-1" style="display:block;width:100%">取消</button></div>`;
+  document.body.appendChild(b);b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{b.remove();res(+x.dataset.k);});});}
+async function pdfSplit(f){
+  const base=f.name;if(CARDS.some(c=>c.fileName&&c.fileName.startsWith(base+'#P'))&&!confirm('這份 PDF 好像已經拆頁匯入過了，仍要再匯入一次？'))return;
+  FBUSY=true;let pages;
+  try{setMsg('讀取 PDF 中…');pages=await pdfToImages(f,(i,n)=>setMsg(`轉換頁面 ${i}／${n}…`),2400);}
+  catch(e){FBUSY=false;setMsg('PDF 讀取失敗：'+(e.message||e));return;}
+  FBUSY=false;setMsg('');
+  if(!confirm(`拆成 ${pages.length} 筆一頁圖（每頁一筆）${aiOn()?'，並用 AI 逐張產生主旨、AI 看法和思路圖（約需數分鐘）':''}？`))return;
+  FBUSY=true;let ok=0,aiFail=0;
+  try{for(let i=0;i<pages.length;i++){const d=pages[i];setMsg(`建立第 ${i+1}／${pages.length} 筆…`);
+    const c=newCard();c.type='img';c.fileName=`${base}#P${i+1}`;setDateFrom(c,f);
+    const id=uid();await putImg(id,d);c.images=[id];
+    if(aiOn()){setMsg(`AI 分析第 ${i+1}／${pages.length} 頁…`);try{const {by,r}=await aiAnalyze([d],'img',c.fileName);applyAI(c,r,by,true);}catch(e){aiFail++;}}
+    if(!c.title)c.title=`${stripExt(base)} P${i+1}`;if(!c.cat)c.cat=FC&&CATS.includes(FC)?FC:CATS[0];
+    await saveCard(c);ok++;}}
+  finally{FBUSY=false;setMsg('');}
+  F=null;FID=null;alert(`已建立 ${ok} 筆。${aiFail?`其中 ${aiFail} 筆 AI 分析失敗，主旨暫用「檔名＋頁碼」，可到檢視頁按「產生」。`:''}`);location.hash='#/home';}
 async function batchImport(files){
   const dups=files.filter(f=>CARDS.some(c=>c.fileName===f.name));let list=files;
   if(dups.length&&confirm(`其中 ${dups.length} 張已經匯入過（同檔名）。要略過這些嗎？\n按「取消」＝全部再匯入一次。`))list=files.filter(f=>!dups.includes(f));
@@ -396,7 +417,7 @@ async function batchImport(files){
   FBUSY=true;let ok=0,aiFail=0;
   try{for(let i=0;i<list.length;i++){const f=list[i];setMsg(`處理第 ${i+1}／${list.length} 張…`);
     let d;try{d=await compress(f);}catch(e){continue;}
-    const c=newCard();c.type='img';c.fileName=f.name;c.date=fileDate(f);c.dateApprox=true;c.dateSrc='檔案';
+    const c=newCard();c.type='img';c.fileName=f.name;setDateFrom(c,f);
     const id=uid();await putImg(id,d);c.images=[id];
     if(aiOn()){setMsg(`AI 分析第 ${i+1}／${list.length} 張…`);try{const {by,r}=await aiAnalyze([d],'img',f.name);applyAI(c,r,by,true);}catch(e){aiFail++;}}
     if(!c.title)c.title=stripExt(f.name)||'（待補主旨）';if(!c.cat)c.cat=FC&&CATS.includes(FC)?FC:CATS[0];
@@ -413,13 +434,13 @@ function shrink(dataUrl,MX,q){return new Promise((res,rej)=>{const im=new Image(
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
 let pdfLib=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('PDF 元件下載失敗（請確認網路）'));document.head.appendChild(s);});}
-async function pdfToImages(file,onProg){
+async function pdfToImages(file,onProg,MX){MX=MX||1600;
   if(!pdfLib)pdfLib=loadScript(PDFJS+'pdf.min.js').then(()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';});
   try{await pdfLib;}catch(e){pdfLib=null;throw e;}
   const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
-  for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i);const v0=p.getViewport({scale:1});const sc=Math.min(3,1600/Math.max(v0.width,v0.height));const vp=p.getViewport({scale:sc});
+  for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i);const v0=p.getViewport({scale:1});const sc=Math.min(4,MX/Math.max(v0.width,v0.height));const vp=p.getViewport({scale:sc});
     const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
-    await p.render({canvasContext:g,viewport:vp}).promise;out.push(cv.toDataURL('image/jpeg',0.8));p.cleanup();onProg&&onProg(i,pdf.numPages);}
+    await p.render({canvasContext:g,viewport:vp}).promise;out.push(cv.toDataURL('image/jpeg',MX>1600?0.85:0.8));p.cleanup();onProg&&onProg(i,pdf.numPages);}
   pdf.destroy();return out;}
 
 /* ---------- AI（Gemini 為主，Claude 備援） ---------- */
