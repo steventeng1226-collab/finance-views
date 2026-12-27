@@ -130,7 +130,7 @@ label.f .req{color:var(--red)} label.f .hint{font-weight:500;color:var(--ink2);f
 </nav>
 <script>
 'use strict';
-const APP_VERSION='v1.10.0';
+const APP_VERSION='v1.11.0';
 const DEFAULT_CATS=['市場判讀','總經利率','產業','個股','投資心法'];
 const RATES=['說中','部分','沒說中','還看不出'];
 let CARDS=[],CATS=DEFAULT_CATS.slice();
@@ -147,7 +147,15 @@ const os=(s,m='readonly')=>db.transaction(s,m).objectStore(s);
 const DB={all:s=>rq(os(s).getAll()),get:(s,k)=>rq(os(s).get(k)),put:(s,v)=>rq(os(s,'readwrite').put(v)),del:(s,k)=>rq(os(s,'readwrite').delete(k)),clear:s=>rq(os(s,'readwrite').clear())};
 async function saveCats(){await DB.put('kv',{k:'cats',v:CATS});SYNC.catsDirty=true;await saveSync();scheduleFlush();}
 async function saveCard(c,quiet){c.updatedAt=Date.now();await DB.put('cards',c);const i=CARDS.findIndex(x=>x.id===c.id);if(i>=0)CARDS[i]=c;else CARDS.push(c);queueCard(c.id);}
-async function getImg(id){if(IMG.has(id))return IMG.get(id);const r=await DB.get('images',id);const d=r?r.data:'';if(d)IMG.set(id,d);return d;}
+async function localImg(id){if(IMG.has(id))return IMG.get(id);const r=await DB.get('images',id);const d=r?r.data:'';if(d)IMG.set(id,d);return d;}
+async function getImg(id){return await localImg(id)||await cloudImg(id);}
+/* 手機缺圖時從 Google Drive 補抓：排隊、每次 3 張、失敗自動重試 */
+const CQ=new Map();let cqRun=false,imgErr='';
+function cloudImg(id){if(!syncOn())return Promise.resolve('');if(!CQ.has(id)){let res;const p=new Promise(r=>res=r);CQ.set(id,{p,res});if(!cqRun){cqRun=true;setTimeout(cloudPump,0);}}return CQ.get(id).p;}
+async function fetchImgs(ids){for(let k=0;;k++){try{const r=await api('getImages',{ids});imgErr='';for(const im of r.images){IMG.set(im.id,im.data);try{await DB.put('images',{id:im.id,data:im.data});}catch(e){}if(!SYNC.imgs.includes(im.id))SYNC.imgs.push(im.id);}return r.images;}
+  catch(e){imgErr=e.message==='Failed to fetch'?'網路連線失敗':(e.message||String(e));if(k>=2||!navigator.onLine)return [];await sleep(2000*(k+1));}}}
+async function cloudPump(){try{while(CQ.size){const ids=[...CQ.keys()].slice(0,3);const got=new Map((await fetchImgs(ids)).map(x=>[x.id,x.data]));for(const i of ids){const q=CQ.get(i);CQ.delete(i);q.res(got.get(i)||'');}}saveSync();}finally{cqRun=false;}}
+const noImgMsg=()=>!syncOn()?'手機上找不到圖片，且未連接 Google Sheets':imgErr?`手機上沒有圖片，從 Google Drive 下載失敗（${imgErr}）`:'手機和 Google Drive 都找不到圖片';
 async function putImg(id,data){IMG.set(id,data);await DB.put('images',{id,data});}
 const saveAI=()=>DB.put('kv',{k:'ai',v:AI});
 
@@ -225,11 +233,12 @@ function renderList(hist){const base=CARDS.filter(c=>!!c.archived===hist);
 let VPAGE=0,VGRID=false;
 async function viewCard(id){const c=cardById(id);const m=$('#main');if(!c){m.innerHTML='<div class="empty">找不到這筆資料。</div>';return;}
   $('#ttl').textContent=typeName(c);if(m.dataset.vid!==id){VPAGE=0;VGRID=false;}m.dataset.vid=id;
-  const urls=await Promise.all(c.images.map(getImg));const n=urls.length;if(VPAGE>=n)VPAGE=0;
+  if((await Promise.all(c.images.map(localImg))).some(x=>!x)&&syncOn())m.innerHTML=`<h2 class="vt">${esc(c.title)}</h2><div class="prog">手機上沒有這張圖，從 Google Drive 下載中…</div>`;
+  const urls=await Promise.all(c.images.map(getImg));if(location.hash!=='#/view/'+id)return;const n=urls.length;if(VPAGE>=n)VPAGE=0;
   const sp=c.speakers.join('、');
   let imgH='';
   if(!n)imgH='<div class="empty">這筆沒有圖片。</div>';
-  else if(!urls.some(Boolean))imgH='<div class="alert">這支手機上找不到圖片，可到設定頁「從 Google Sheets 還原」。</div>';
+  else if(!urls.some(Boolean))imgH=`<div class="alert">${esc(noImgMsg())}</div>`;
   else if(c.type==='deck'){imgH=`<div class="pager"><button class="btn sm" id="pPrev">‹ 上一頁</button><span>${VPAGE+1} / ${n}</span><button class="btn sm" id="pNext">下一頁 ›</button><button class="btn sm" id="pGrid">${VGRID?'單頁':'縮圖'}</button></div>`+
     (VGRID?`<div class="pgrid">${urls.map((u,i)=>`<button data-pg="${i}" class="${i===VPAGE?'on':''}"><img src="${u}" alt="" loading="lazy"><b>${i+1}</b></button>`).join('')}</div>`:`<img class="big" id="bigImg" src="${urls[VPAGE]}" alt="">`);}
   else imgH=`<img class="big" id="bigImg" src="${urls[0]}" alt="">`;
@@ -264,7 +273,7 @@ async function viewCard(id){const c=cardById(id);const m=$('#main');if(!c){m.inn
     if(c.viewManual&&c.view.length)keepView=!confirm('目前的 AI 看法是你貼上的「Claude 對話」版本。\n按「確定」：一起換成 AI 新產生的版本\n按「取消」：保留貼上的看法，只更新思路圖');
     else if((c.mind||c.view.length)&&!confirm('重新產生會同時取代目前的「AI 看法」和「思路圖」，確定？'))return;
     const btn=$(btnId),msg=$(msgId);btn.disabled=true;msg.style.display='';msg.textContent='AI 分析中…'+(n>5?`（${n} 頁，約需 1 分鐘）`:'');
-    try{const all=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!all.length)throw new Error('手機上找不到圖片');
+    try{const all=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!all.length)throw new Error(noImgMsg());
       const {by,r}=await aiAnalyze(all,c.type,c.fileName,c.text);c.mind=r.mind;c.mindBy=by;c.mindAt=today();if(!keepView){c.view=r.view;c.viewBy=by;c.viewAt=today();c.viewManual=false;}await saveCard(c);toast(keepView?'思路圖已更新':'AI 看法與思路圖已更新');viewCard(id);}
     catch(e){btn.disabled=false;msg.textContent='產生失敗：'+e.message;}};
   $('#mmGen').onclick=()=>regen('#mmGen','#mmMsg');$('#vGen').onclick=()=>regen('#vGen','#vMsg');$('#vPaste').onclick=()=>pasteView(c);}
@@ -512,16 +521,18 @@ const AIQ={running:false,done:0};const AIBUSY=new Set();
 const aiMissing=()=>CARDS.filter(c=>!c.archived&&!c.aiPending&&!c.mind&&!c.view.length&&c.images.length);
 async function aiQueueRun(){if(AIQ.running||!aiOn()||!CARDS.some(c=>c.aiPending))return;AIQ.running=true;AIQ.done=0;updateAiUI();
   const work=async()=>{for(;;){const c=CARDS.find(x=>x.aiPending&&!AIBUSY.has(x.id));if(!c)return;AIBUSY.add(c.id);
-    try{const imgs=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!imgs.length)throw new Error('手機上找不到圖片');
+    try{const imgs=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!imgs.length)throw new Error(noImgMsg());
       const {by,r}=await aiAnalyze(imgs,c.type,c.fileName,c.text);applyAI(c,r,by,false);}
     catch(e){c.aiErr=(e&&e.message)||String(e);c.aiErrAt=today();}
     c.aiPending=false;AIBUSY.delete(c.id);if(CARDS.includes(c))await saveCard(c);AIQ.done++;updateAiUI();}};
   try{await Promise.all([work(),work()]);}finally{AIQ.running=false;updateAiUI();if(CARDS.some(c=>c.aiPending))setTimeout(aiQueueRun,500);}}
+function aiErrHtml(){const g={};for(const c of aiMissing())if(c.aiErr)g[c.aiErr]=(g[c.aiErr]||0)+1;const L=Object.entries(g).sort((a,b)=>b[1]-a[1]);
+  return L.length?`<div class="alert">上次分析失敗：${L.slice(0,3).map(([m,n])=>`${n} 筆｜${esc(m)}`).join('<br>')}</div>`:'';}
 function updateAiUIBox(){updateAiBoxOnly();}
 function updateAiBoxOnly(){const left=CARDS.filter(c=>c.aiPending).length,miss=aiMissing().length;
   document.querySelectorAll('[data-aiq]').forEach(el=>{
     if(AIQ.running||left)el.innerHTML=`<div class="info">AI 補分析中 ${AIQ.done}／${AIQ.done+left}（可以先做別的事，APP 不要關）</div>`;
-    else if(miss&&aiOn())el.innerHTML=`<div class="btns" style="margin:4px 0 6px"><button class="btn pri" data-aifill>AI 補分析（${miss} 筆還沒有 AI 結果）</button></div>`;
+    else if(miss&&aiOn())el.innerHTML=`<div class="btns" style="margin:4px 0 6px"><button class="btn pri" data-aifill>AI 補分析（${miss} 筆還沒有 AI 結果）</button></div>${aiErrHtml()}`;
     else el.innerHTML='';
     const b=el.querySelector('[data-aifill]');if(b)b.onclick=async()=>{const L=aiMissing();for(const c of L){c.aiPending=true;c.aiErr='';await DB.put('cards',c);}updateAiUI();aiQueueRun();};});}
 function updateAiUI(){updateAiBoxOnly();if(document.getElementById('list')&&!/^#\/(view|edit|new|settings)/.test(location.hash))renderList(location.hash.startsWith('#/history'));}
@@ -588,16 +599,17 @@ async function restoreCloud(){
   toast('下載資料中…');let j;
   try{j=await api('listAll');}catch(e){alert('還原失敗：'+e.message);return;}
   if(!j.cards.length){alert('Google Sheets 裡還沒有資料。');return;}
-  await DB.clear('cards');await DB.clear('images');IMG.clear();CARDS=[];
+  await DB.clear('cards');CARDS=[];
   for(const c of j.cards){const n=normCard(c);await DB.put('cards',n);CARDS.push(n);}
   if(Array.isArray(j.cats)&&j.cats.length){CATS=j.cats;await DB.put('kv',{k:'cats',v:CATS});}
-  const ids=[...new Set(CARDS.flatMap(c=>c.images))];const got=[];
-  for(let i=0;i<ids.length;i+=3){const part=ids.slice(i,i+3);
-    try{const r=await api('getImages',{ids:part});for(const im of r.images){await putImg(im.id,im.data);got.push(im.id);}}catch(e){}
-    toast(`下載圖片 ${Math.min(i+3,ids.length)}／${ids.length}`,4000);}
-  SYNC.queue=[];SYNC.del=[];SYNC.catsDirty=false;SYNC.imgs=got;SYNC.last=Date.now();SYNC.lastErr='';await saveSync();
-  location.hash='#/home';route();const fail=ids.length-got.length;
-  if(fail)alert(`已還原 ${CARDS.length} 筆，但有 ${fail} 張圖片下載失敗。可到設定頁再按一次「從 Google Sheets 還原」。`);else toast('還原完成：'+CARDS.length+' 筆');}
+  const ids=[...new Set(CARDS.flatMap(c=>c.images))],keep=new Set(ids);
+  const have=new Set(await rq(os('images').getAllKeys()));for(const k of have)if(!keep.has(k)){await DB.del('images',k);IMG.delete(k);}
+  SYNC.queue=[];SYNC.del=[];SYNC.catsDirty=false;SYNC.imgs=SYNC.imgs.filter(i=>keep.has(i));
+  const need=ids.filter(i=>!have.has(i));let got=0;
+  for(let i=0;i<need.length;i+=3){got+=(await fetchImgs(need.slice(i,i+3))).length;IMG.clear();toast(`下載圖片 ${Math.min(i+3,need.length)}／${need.length}`,4000);}
+  SYNC.last=Date.now();SYNC.lastErr='';await saveSync();
+  location.hash='#/home';route();const fail=need.length-got;
+  if(fail)alert(`已還原 ${CARDS.length} 筆，還有 ${fail} 張圖片沒下載到。之後開啟那一筆時會自動再抓。`);else toast('還原完成：'+CARDS.length+' 筆');}
 async function testConnect(){toast('連線中…');let j;
   try{j=await api('ping');}catch(e){alert('連線失敗：'+(e.message==='Failed to fetch'?'網路連線失敗，或網址不正確':e.message));return;}
   SYNC.lastErr='';await saveSync();
