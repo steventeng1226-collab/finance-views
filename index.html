@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0E1A2B">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -10,7 +10,7 @@
 <style>
 :root{--ink:#0E1A2B;--ink2:#3A4A60;--bg:#FFFFFF;--surf:#EEF1F5;--line:#C3CCD8;--act:#1747C2;--actbg:#E3EAFB;--red:#B91C1C;--redbg:#FDE2E2;--grn:#14532D;--grnbg:#DCF3E3;--amb:#7A4B00;--ambbg:#FCEBC7}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 "Noto Sans TC","Noto Sans CJK TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 "Noto Sans TC","Noto Sans CJK TC",system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow-wrap:anywhere;touch-action:pan-x pan-y}
 button,input,select,textarea{font:inherit;color:inherit}
 header.top{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
 header.top h1{font-size:17px;margin:0;flex:1;font-weight:700}
@@ -23,21 +23,21 @@ nav.bot a b{display:block;font-size:17px;line-height:1.2}
 nav.bot a.on{color:var(--act);box-shadow:inset 0 3px 0 var(--act)}
 .search{display:flex;gap:6px;padding:4px 0}
 .search input{flex:1;min-width:0}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px}
-.chip{flex:none;border:1.5px solid var(--ink2);border-radius:999px;padding:2px 11px;background:#fff;font-weight:700;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px}
+.chip{max-width:100%;border:1.5px solid var(--ink2);border-radius:999px;padding:2px 11px;background:#fff;font-weight:700;font-size:14px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.filt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:0 0 4px}
+.filt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 0 4px}
 .filt select{padding:5px 6px;font-size:13px}
 .filt select.on{border-color:var(--act);background:var(--actbg);font-weight:700}
 .tally{background:var(--surf);border-radius:8px;padding:6px 10px;font-weight:700;font-size:14px;margin:2px 0 4px}
 .row{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:9px 2px;cursor:pointer}
 .row .d{flex:none;color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
 .row .d i{font-style:normal;color:var(--amb);font-weight:700;margin-left:1px}
-.row .c{flex:none;background:var(--ink);color:#fff;border-radius:5px;padding:0 6px;font-size:13px;font-weight:700}
+.row .c{flex:none;max-width:40%;background:var(--ink);color:#fff;border-radius:5px;padding:0 6px;font-size:13px;font-weight:700}
 .row .ck{flex:none;font-size:18px;color:var(--act);line-height:1}
 .row.on{background:var(--actbg)}
 .row .jn{flex:none;color:var(--amb);font-weight:700;font-size:14px;margin-left:-3px}
-.row .t{flex:1;font-size:15px;font-weight:700;line-height:1.4}
+.row .t{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.4}
 .bdg{display:inline-block;border:1.5px solid var(--ink2);border-radius:5px;padding:0 5px;font-size:12px;font-weight:700;margin-left:5px;vertical-align:1px;color:var(--ink2)}
 .rt-說中{border-color:var(--grn);color:var(--grn);background:var(--grnbg)}
 .rt-沒說中{border-color:var(--red);color:var(--red);background:var(--redbg)}
@@ -48,7 +48,7 @@ textarea{min-height:70px}
 select:focus,input:focus,textarea:focus{outline:2px solid var(--act);border-color:var(--act)}
 label.f{display:block;margin-top:10px;font-weight:700;font-size:14px}
 label.f .req{color:var(--red)} label.f .hint{font-weight:500;color:var(--ink2);font-size:13px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
 .sec{border:1.5px solid var(--ink);border-radius:10px;padding:2px 12px 12px;margin:12px 0}
 .sec>.st{margin:-2px -12px 8px;padding:6px 12px;background:var(--ink);color:#fff;font-weight:700;border-radius:8px 8px 0 0;display:flex;gap:8px;align-items:center}
 .sec>.st small{font-weight:500;font-size:12px;opacity:.85;flex:1;text-align:right}
@@ -73,12 +73,12 @@ label.f .req{color:var(--red)} label.f .hint{font-weight:500;color:var(--ink2);f
 .viewer .bar button{background:#fff;color:#000;border:0;border-radius:7px;padding:6px 11px;font-weight:700;font-size:14px}
 .viewer .bar span{color:#fff;flex:1;text-align:center;font-weight:700;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cats li{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
-.cats ul{list-style:none;padding:0;margin:4px 0}.cats .nm{flex:1;font-weight:700}
+.cats ul{list-style:none;padding:0;margin:4px 0}.cats .nm{flex:1;min-width:0;font-weight:700}
 .vmeta{color:var(--ink2);font-size:14px;font-weight:700;margin-top:4px}
 .vmeta i{font-style:normal;color:var(--amb)}
 .vt{font-size:19px;line-height:1.4;margin:4px 0 6px;cursor:pointer}
 .vte{font-size:13px;color:var(--act);border:1.5px solid var(--act);border-radius:6px;padding:0 6px;vertical-align:3px;white-space:nowrap}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px;margin:4px 0 8px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px;margin:4px 0 8px}
 .kv b{color:var(--ink2)} .kv span{font-weight:700;word-break:break-all}
 .kv a{color:var(--act)}
 .big{display:block;width:100%;border:1.5px solid var(--ink);border-radius:8px;background:var(--surf)}
@@ -97,11 +97,11 @@ label.f .req{color:var(--red)} label.f .hint{font-weight:500;color:var(--ink2);f
 .rates button.on.rt-還看不出{background:var(--ink);border-color:var(--ink);color:#fff}
 .notes .nt{border-bottom:1px solid var(--line);padding:6px 0;display:flex;gap:8px;align-items:flex-start}
 .notes .nt .d{flex:none;color:var(--ink2);font-size:13px;font-weight:700;padding-top:1px}
-.notes .nt .t{flex:1;white-space:pre-wrap;font-size:15px}
+.notes .nt .t{flex:1;min-width:0;white-space:pre-wrap;font-size:15px}
 .notes .nt button{flex:none;border:0;background:none;color:var(--red);font-weight:700;font-size:13px}
 .mm .lv{font-size:13px;font-weight:700;color:var(--ink2);margin:8px 0 3px}
 .mm .box{border:1.5px solid var(--ink2);border-radius:8px;padding:7px 10px;font-weight:700;background:var(--surf)}
-.mm .ex{display:grid;gap:6px}
+.mm .ex{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .mm .ex .box{background:#fff;border-color:var(--act)}
 .mm .ex .vf{display:block;font-weight:500;font-size:13px;color:var(--ink2);margin-top:3px;border-top:1px dashed var(--line);padding-top:3px}
 .mm .cc{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -130,7 +130,7 @@ label.f .req{color:var(--red)} label.f .hint{font-weight:500;color:var(--ink2);f
 </nav>
 <script>
 'use strict';
-const APP_VERSION='v1.11.0';
+const APP_VERSION='v1.12.0';
 const DEFAULT_CATS=['市場判讀','總經利率','產業','個股','投資心法'];
 const RATES=['說中','部分','沒說中','還看不出'];
 let CARDS=[],CATS=DEFAULT_CATS.slice();
@@ -147,16 +147,18 @@ const os=(s,m='readonly')=>db.transaction(s,m).objectStore(s);
 const DB={all:s=>rq(os(s).getAll()),get:(s,k)=>rq(os(s).get(k)),put:(s,v)=>rq(os(s,'readwrite').put(v)),del:(s,k)=>rq(os(s,'readwrite').delete(k)),clear:s=>rq(os(s,'readwrite').clear())};
 async function saveCats(){await DB.put('kv',{k:'cats',v:CATS});SYNC.catsDirty=true;await saveSync();scheduleFlush();}
 async function saveCard(c,quiet){c.updatedAt=Date.now();await DB.put('cards',c);const i=CARDS.findIndex(x=>x.id===c.id);if(i>=0)CARDS[i]=c;else CARDS.push(c);queueCard(c.id);}
-async function localImg(id){if(IMG.has(id))return IMG.get(id);const r=await DB.get('images',id);const d=r?r.data:'';if(d)IMG.set(id,d);return d;}
+/* 記憶體只留最近 80 張圖，其餘要用時再從手機儲存讀取 */
+function keepImg(id,d){IMG.delete(id);IMG.set(id,d);while(IMG.size>80)IMG.delete(IMG.keys().next().value);}
+async function localImg(id){if(IMG.has(id)){const d=IMG.get(id);keepImg(id,d);return d;}const r=await DB.get('images',id);const d=r?r.data:'';if(d)keepImg(id,d);return d;}
 async function getImg(id){return await localImg(id)||await cloudImg(id);}
 /* 手機缺圖時從 Google Drive 補抓：排隊、每次 3 張、失敗自動重試 */
 const CQ=new Map();let cqRun=false,imgErr='';
 function cloudImg(id){if(!syncOn())return Promise.resolve('');if(!CQ.has(id)){let res;const p=new Promise(r=>res=r);CQ.set(id,{p,res});if(!cqRun){cqRun=true;setTimeout(cloudPump,0);}}return CQ.get(id).p;}
-async function fetchImgs(ids){for(let k=0;;k++){try{const r=await api('getImages',{ids});imgErr='';for(const im of r.images){IMG.set(im.id,im.data);try{await DB.put('images',{id:im.id,data:im.data});}catch(e){}if(!SYNC.imgs.includes(im.id))SYNC.imgs.push(im.id);}return r.images;}
+async function fetchImgs(ids){for(let k=0;;k++){try{const r=await api('getImages',{ids});imgErr='';for(const im of r.images){keepImg(im.id,im.data);try{await DB.put('images',{id:im.id,data:im.data});}catch(e){}if(!SYNC.imgs.includes(im.id))SYNC.imgs.push(im.id);}return r.images;}
   catch(e){imgErr=e.message==='Failed to fetch'?'網路連線失敗':(e.message||String(e));if(k>=2||!navigator.onLine)return [];await sleep(2000*(k+1));}}}
 async function cloudPump(){try{while(CQ.size){const ids=[...CQ.keys()].slice(0,3);const got=new Map((await fetchImgs(ids)).map(x=>[x.id,x.data]));for(const i of ids){const q=CQ.get(i);CQ.delete(i);q.res(got.get(i)||'');}}saveSync();}finally{cqRun=false;}}
 const noImgMsg=()=>!syncOn()?'手機上找不到圖片，且未連接 Google Sheets':imgErr?`手機上沒有圖片，從 Google Drive 下載失敗（${imgErr}）`:'手機和 Google Drive 都找不到圖片';
-async function putImg(id,data){IMG.set(id,data);await DB.put('images',{id,data});}
+async function putImg(id,data){keepImg(id,data);await DB.put('images',{id,data});}
 const saveAI=()=>DB.put('kv',{k:'ai',v:AI});
 
 /* ---------- helpers ---------- */
@@ -199,7 +201,7 @@ function route(){const[,r,id]=(location.hash||'#/home').split('/');
 /* ---------- 清單 ---------- */
 function viewList(hist){$('#ttl').innerHTML=`${hist?'歷史區':'財經觀點庫'} <span class="tv">${APP_VERSION}</span>`;const m=$('#main');
   m.innerHTML=`<div data-syncbanner>${hist?'':syncBanner()}</div>${hist||aiOn()?'':'<div class="info">尚未設定 AI 金鑰，新增時不會自動產生主旨和思路圖。 <a class="btn sm" href="#/settings">去設定</a></div>'}${hist?'':'<div data-aiq></div>'}
-  <div class="search"><input type="search" id="q" placeholder="搜尋主旨、節目、發言人、想法、思路圖…" value="${esc(Q)}" enterkeyhint="search"><button class="btn" id="selBtn">${SEL?'取消選取':'選取'}</button></div><div id="selBar"></div>
+  <div class="search"><input type="search" id="q" placeholder="搜尋主旨、發言人、想法…" value="${esc(Q)}" enterkeyhint="search"><button class="btn" id="selBtn">${SEL?'取消選取':'選取'}</button></div><div id="selBar"></div>
   <div class="chips" id="chips"></div><div class="filt" id="filt"></div><div id="list"></div>`;
   bindRetry(m);const q=$('#q');q.oninput=()=>{Q=q.value;renderList(hist);};$('#selBtn').onclick=()=>{SEL=SEL?null:new Set();$('#selBtn').textContent=SEL?'取消選取':'選取';renderList(hist);};renderList(hist);if(!hist)updateAiUIBox();}
 function opts(vals,cur,label){return `<option value="">${label}</option>`+vals.map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('');}
@@ -247,7 +249,7 @@ async function viewCard(id){const c=cardById(id);const m=$('#main');if(!c){m.inn
   <div class="kv">${c.show?`<b>節目</b><span>${esc(c.show)}</span>`:''}${sp?`<b>發言人</b><span>${esc(sp)}</span>`:''}${c.event?`<b>事件</b><span>${esc(c.event)}</span>`:''}${c.srcCount?`<b>來源數</b><span>${esc(c.srcCount)} 個</span>`:''}${c.url?`<b>影片</b><span><a href="${esc(c.url)}" target="_blank" rel="noopener">開啟原始影片</a></span>`:''}</div>
   ${imgH}
   <div class="aiv"><div class="h"><span>AI 看法${c.view.length?`・${esc(c.viewBy||c.mindBy)}${c.viewAt?'・'+esc(c.viewAt):''}`:''}</span><button id="vPaste">貼上</button><button id="vGen">${c.view.length?'重新產生':'產生'}</button></div>
-    ${c.view.length?`<ul>${c.view.slice(0,5).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:(c.aiPending?'<div class="note" style="margin:0">AI 分析排隊中…</div>':c.aiErr?`<div class="note" style="margin:0;color:var(--red);font-weight:700">AI 分析失敗（${esc(c.aiErrAt)}）：${esc(c.aiErr)}</div>`:'<div class="note" style="margin:0">還沒有 AI 看法。</div>')}<div class="note" id="vMsg" style="display:none;margin:2px 0 0"></div></div>
+    ${c.view.length?`<ul>${c.view.slice(0,5).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:(c.aiPending?'<div class="note" style="margin:0">AI 分析排隊中'+(AIQ.until>Date.now()?'（暫停：'+esc(AIQ.why)+'）':'…')+'</div>':c.aiErr?`<div class="note" style="margin:0;color:var(--red);font-weight:700">AI 分析失敗（${esc(c.aiErrAt)}）：${esc(c.aiErr)}</div>`:'<div class="note" style="margin:0">還沒有 AI 看法。</div>')}<div class="note" id="vMsg" style="display:none;margin:2px 0 0"></div></div>
   ${c.text?`<details class="sec txa"><summary>文字分析<small>取自原 PDF</small></summary><div>${esc(c.text)}</div></details>`:''}
   <div class="sec"><div class="st">事後評分<small>${c.ratedAt?'評於 '+esc(c.ratedAt):'他們說得準不準？'}</small></div><div class="rates">${RATES.map(r=>`<button class="rt-${r} ${c.rating===r?'on':''}" data-rate="${r}">${r}</button>`).join('')}</div></div>
   <div class="sec notes"><div class="st">我的想法<small>可以一直追加</small></div>
@@ -275,7 +277,7 @@ async function viewCard(id){const c=cardById(id);const m=$('#main');if(!c){m.inn
     const btn=$(btnId),msg=$(msgId);btn.disabled=true;msg.style.display='';msg.textContent='AI 分析中…'+(n>5?`（${n} 頁，約需 1 分鐘）`:'');
     try{const all=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!all.length)throw new Error(noImgMsg());
       const {by,r}=await aiAnalyze(all,c.type,c.fileName,c.text);c.mind=r.mind;c.mindBy=by;c.mindAt=today();if(!keepView){c.view=r.view;c.viewBy=by;c.viewAt=today();c.viewManual=false;}await saveCard(c);toast(keepView?'思路圖已更新':'AI 看法與思路圖已更新');viewCard(id);}
-    catch(e){btn.disabled=false;msg.textContent='產生失敗：'+e.message;}};
+    catch(e){btn.disabled=false;msg.textContent='產生失敗：'+errTxt(e);}};
   $('#mmGen').onclick=()=>regen('#mmGen','#mmMsg');$('#vGen').onclick=()=>regen('#vGen','#vMsg');$('#vPaste').onclick=()=>pasteView(c);}
 function viewLines(t){return String(t||'').split(/\r?\n+/).map(x=>x.replace(/^\s*(?:[-*•・●▪︎]|\d+[.、)）]|[①-⑨])\s*/,'').trim()).filter(Boolean).slice(0,5);}
 async function pasteView(c){let clip='';try{clip=await navigator.clipboard.readText();}catch(e){}
@@ -324,10 +326,10 @@ function openViewer(c,urls,start){let idx=start||0;const v=document.createElemen
   load(idx);}
 
 /* ---------- 新增／編輯 ---------- */
-let F=null,FID=null,FIMGS=[],FNEW=new Set(),FMSG='',FBUSY=false;
+let F=null,F0=null,FID=null,FIMGS=[],FNEW=new Set(),FMSG='',FBUSY=false;
 async function viewEdit(id,share){
   if(!F||FID!==(id||'new')){FID=id||'new';
-    if(id){const c=cardById(id);if(!c){$('#main').innerHTML='<div class="empty">找不到這筆資料。</div>';return;}F=JSON.parse(JSON.stringify(c));}
+    if(id){const c=cardById(id);if(!c){$('#main').innerHTML='<div class="empty">找不到這筆資料。</div>';return;}F=JSON.parse(JSON.stringify(c));F0=JSON.parse(JSON.stringify(c));}
     else{F=newCard();}
     FNEW=new Set();FIMGS=[];FMSG='';for(const i of F.images)FIMGS.push({id:i,data:await getImg(i)});}
   $('#ttl').textContent=id?'編輯':'新增';renderForm();
@@ -337,7 +339,7 @@ function renderForm(){const m=$('#main');const isNew=FID==='new';const cats=CATS
   const shows=[...new Set(CARDS.map(c=>c.show).filter(Boolean))],evs=[...new Set(CARDS.map(c=>c.event).filter(Boolean))],spk=[...new Set(CARDS.flatMap(c=>c.speakers))];
   const srcTxt={'圖上':'圖上印的日期','檔名':'檔名上的日期','檔案':'檔案日期，不一定是節目當天','手動':'自己填的'}[F.dateSrc]||'';
   m.innerHTML=`${isNew?`<div class="sec"><div class="st">選檔案</div>
-    <div class="note" style="margin:0 0 6px">一頁圖：可以一次選多張，一張一筆。簡報：選一份 PDF，整份算一筆。</div>
+    <div class="note" style="margin:0 0 6px">一頁圖：可以一次選多張，一張一筆。PDF：選檔後再選「只匯入資訊圖」「每頁一筆」或「整份一筆」。</div>
     <div class="btns" style="margin-top:0"><label class="btn pri">＋選一頁圖<input type="file" accept="image/*" multiple id="fImg" hidden></label><label class="btn pri">＋選簡報 PDF<input type="file" accept="application/pdf,.pdf" id="fPdf" hidden></label></div></div>`:''}
   <div class="prog" id="fMsg" style="${FMSG?'':'display:none'}">${esc(FMSG)}</div>
   ${FIMGS.length?`<div class="thumbs">${FIMGS.slice(0,6).map(o=>`<img src="${o.data}" alt="">`).join('')}${FIMGS.length>6?`<div class="note">…共 ${FIMGS.length} 頁</div>`:''}</div>
@@ -408,16 +410,31 @@ async function saveForm(){if(FBUSY&&!confirm('AI 還在分析，現在儲存就�
   if(!CATS.includes(F.cat)){CATS.push(F.cat);await saveCats();}
   const keep=new Set(FIMGS.map(o=>o.id));for(const o of FIMGS)if(FNEW.has(o.id))await putImg(o.id,o.data);
   const old=cardById(F.id);if(old)for(const i of old.images)if(!keep.has(i)){await DB.del('images',i);IMG.delete(i);}
-  F.images=FIMGS.map(o=>o.id);const c=F;F=null;FID=null;await saveCard(c);toast('已儲存');location.hash=c.archived?'#/history':'#/home';}
+  F.images=FIMGS.map(o=>o.id);let c=F;
+  if(old&&F0){for(const k of Object.keys(F))if(JSON.stringify(F[k])!==JSON.stringify(F0[k]))old[k]=F[k];c=old;}
+  F=null;F0=null;FID=null;await saveCard(c);toast('已儲存');location.hash=c.archived?'#/history':'#/home';}
 async function removeCards(list){const ids=new Set(list.map(c=>c.id));
   for(const c of list){for(const i of c.images){await DB.del('images',i);IMG.delete(i);}await DB.del('cards',c.id);queueDelete(c.id);}
   CARDS=CARDS.filter(x=>!ids.has(x.id));}
 function dupGroups(){const g={};for(const c of CARDS)if(c.fileName)(g[c.fileName]=g[c.fileName]||[]).push(c);return Object.values(g).filter(a=>a.length>1);}
 const richness=c=>(c.mind?2:0)+(c.view.length?2:0)+c.notes.length*2+(c.rating?2:0)+(c.titleAuto?0:1)+(c.event?1:0);
+/* 比對圖片內容：縮成 64×64 灰階後比較，同檔名但不同圖不算重複 */
+function imgSig(d){return new Promise(res=>{const im=new Image();im.onload=()=>{const w=im.width,h=im.height,cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+  const p=g.getImageData(0,0,w,h).data,a=new Float64Array(4096),n=new Float64Array(4096);for(let y=0,i=0;y<h;y++){const r=(y*64/h|0)*64;for(let x=0;x<w;x++,i+=4){const k=r+(x*64/w|0);a[k]+=(p[i]*3+p[i+1]*6+p[i+2])/10;n[k]++;}}
+  res({r:w/h,a:Array.from(a,(v,k)=>n[k]?v/n[k]:0)});};im.onerror=()=>res(null);im.src=d;});}
+const sigSame=(x,y)=>Math.abs(x.r/y.r-1)<0.02&&x.a.reduce((s,v,i)=>s+Math.abs(v-y.a[i]),0)/x.a.length<2.5;
+async function cardSig(c){const n=c.images.length,L=[...new Set([0,1,n-1])].filter(i=>i>=0&&i<n),out=[];for(const i of L){const d=await getImg(c.images[i]);const g=d&&await imgSig(d);if(!g)return null;out.push(g);}return out;}
 async function cleanDups(){const G=dupGroups();if(!G.length){alert('沒有找到重複資料（以檔名比對）。');return;}
-  const del=[];for(const a of G){const keep=a.slice().sort((x,y)=>richness(y)-richness(x)||x.createdAt-y.createdAt)[0];a.forEach(c=>{if(c!==keep)del.push(c);});}
-  if(!confirm(`找到 ${G.length} 組重複（同檔名），將刪除 ${del.length} 筆，每組保留資料最多的那筆。\n手機、Google Sheets 和 Drive 圖片都會一起刪除，無法復原。確定？`))return;
-  await removeCards(del);toast(`已刪除 ${del.length} 筆重複資料`,3000);viewSettings();}
+  const del=[];let sets=0,diff=0,unk=0;const btn=$('#dupBtn');if(btn)btn.disabled=true;
+  try{for(let k=0;k<G.length;k++){toast(`比對圖片內容 ${k+1}／${G.length} 組…`,60000);const cl=[];
+    for(const c of G[k]){const g=await cardSig(c);if(!g){unk++;continue;}const h=cl.find(q=>q.n===c.images.length&&q.g.every((x,i)=>sigSame(x,g[i])));if(h)h.L.push(c);else cl.push({n:c.images.length,g,L:[c]});}
+    if(cl.length>1)diff++;
+    for(const q of cl)if(q.L.length>1){sets++;const keep=q.L.slice().sort((x,y)=>richness(y)-richness(x)||x.createdAt-y.createdAt)[0];q.L.forEach(c=>{if(c!==keep)del.push(c);});}}}
+  finally{document.querySelectorAll('.toast').forEach(e=>e.remove());if(btn)btn.disabled=false;}
+  const more=(diff?`\n另有 ${diff} 組檔名相同但圖片不同，不會刪除。`:'')+(unk?`\n有 ${unk} 筆讀不到圖片，無法比對，不會刪除。`:'');
+  if(!del.length){alert('沒有找到重複資料。'+more);return;}
+  if(!confirm(`找到 ${sets} 組重複（檔名和圖片都相同），將刪除 ${del.length} 筆，每組保留資料最多的那筆。${more}\n手機、Google Sheets 和 Drive 圖片都會一起刪除，無法復原。確定？`))return;
+  await removeCards(del);toast(`已刪除 ${del.length} 筆重複資料`,3000);if(location.hash.startsWith('#/settings'))viewSettings();}
 async function delCard(c){if(!c||!confirm('刪除「'+c.title+'」？\n手機和 Google Sheets 上的資料都會刪除，無法復原。'))return;
   for(const i of c.images){await DB.del('images',i);IMG.delete(i);}await DB.del('cards',c.id);CARDS=CARDS.filter(x=>x.id!==c.id);queueDelete(c.id);
   F=null;FID=null;toast('已刪除');location.hash='#/home';}
@@ -439,7 +456,7 @@ async function pdfSplit(f,sc){
     if(sc){c.text=sc.text[pn]||'';const t=sc.title[pn];if(t){c.title=t.name;c.titleAuto=!t.topic;}}c.aiPending=aiOn();
     await saveCard(c);}}
   finally{FBUSY=false;setMsg('');}
-  F=null;FID=null;toast(`已建立 ${pages.length} 筆${aiOn()?'，AI 在背景補分析':''}`,3500);location.hash='#/home';aiQueueRun();}
+  F=null;FID=null;toast(`已建立 ${pages.length} 筆${aiOn()?'，AI 在背景補分析':''}`,3500);location.hash='#/home';aiResume();}
 async function batchImport(files){
   const dups=files.filter(f=>CARDS.some(c=>c.fileName===f.name));let list=files;
   if(dups.length&&confirm(`其中 ${dups.length} 張已經匯入過（同檔名）。要略過這些嗎？\n按「取消」＝全部再匯入一次。`))list=files.filter(f=>!dups.includes(f));
@@ -452,7 +469,7 @@ async function batchImport(files){
     c.title=stripExt(f.name)||'（待補主旨）';c.titleAuto=true;autoCat(c);c.aiPending=aiOn();
     await saveCard(c);ok++;}}
   finally{FBUSY=false;setMsg('');}
-  F=null;FID=null;toast(`已建立 ${ok} 筆${aiOn()?'，AI 在背景補分析':''}`,3500);location.hash='#/home';aiQueueRun();}
+  F=null;FID=null;toast(`已建立 ${ok} 筆${aiOn()?'，AI 在背景補分析':''}`,3500);location.hash='#/home';aiResume();}
 function compress(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const MX=2400;let w=im.width,h=im.height;
   if(Math.max(w,h)>MX){const k=MX/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}const cv=document.createElement('canvas');cv.width=w;cv.height=h;
   const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);res(cv.toDataURL('image/jpeg',0.85));};im.onerror=rej;im.src=r.result;};r.onerror=rej;r.readAsDataURL(file);});}
@@ -514,34 +531,43 @@ async function callClaude(prompt,b64s){
   const j=await r.json().catch(()=>({}));if(!r.ok){const er=new Error(`${r.status} ${((j.error&&j.error.message)||'').slice(0,160)}`);er.status=r.status;throw er;}
   return (j.content||[]).map(p=>p.text||'').join('');}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function retryable(e){return [429,500,502,503,504,529].includes(e&&e.status)||/high demand|overload|unavailable|try again/i.test((e&&e.message)||'');}
+function retryable(e){return [429,500,502,503,504,529].includes(e&&e.status)||/high demand|overload|unavailable|try again|Failed to fetch|NetworkError/i.test((e&&e.message)||'');}
+const errTxt=e=>/Failed to fetch|NetworkError/i.test((e&&e.message)||'')?'網路連線失敗':(e&&e.message)||String(e);
 async function withRetry(fn,waits){for(let i=0;;i++){try{return await fn();}catch(e){if(i>=waits.length||!retryable(e))throw e;await sleep(waits[i]);}}}
 /* 背景 AI 補分析：同時 2 筆 */
-const AIQ={running:false,done:0};const AIBUSY=new Set();
+const AIQ={running:false,done:0,until:0,why:'',step:0,timer:null};const AIBUSY=new Set(),AITRY=new Map();
 const aiMissing=()=>CARDS.filter(c=>!c.archived&&!c.aiPending&&!c.mind&&!c.view.length&&c.images.length);
-async function aiQueueRun(){if(AIQ.running||!aiOn()||!CARDS.some(c=>c.aiPending))return;AIQ.running=true;AIQ.done=0;updateAiUI();
-  const work=async()=>{for(;;){const c=CARDS.find(x=>x.aiPending&&!AIBUSY.has(x.id));if(!c)return;AIBUSY.add(c.id);
-    try{const imgs=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!imgs.length)throw new Error(noImgMsg());
-      const {by,r}=await aiAnalyze(imgs,c.type,c.fileName,c.text);applyAI(c,r,by,false);}
-    catch(e){c.aiErr=(e&&e.message)||String(e);c.aiErrAt=today();}
+/* 次數上限、塞車、斷網＝暫時性問題：保留在佇列，1→2→5→10→30 分鐘後自動再試 */
+function aiPause(why){if(AIQ.until>Date.now())return;const m=[1,2,5,10,30][Math.min(AIQ.step++,4)];AIQ.why=why;AIQ.until=Date.now()+m*60000;clearTimeout(AIQ.timer);AIQ.timer=setTimeout(()=>aiQueueRun(),m*60000+200);}
+function aiResume(){clearTimeout(AIQ.timer);AIQ.until=0;aiQueueRun();}
+async function aiStop(){clearTimeout(AIQ.timer);AIQ.until=0;for(const c of CARDS)if(c.aiPending&&!AIBUSY.has(c.id)){c.aiPending=false;c.aiErr=AIQ.why||'已停止';c.aiErrAt=today();await DB.put('cards',c);}AIQ.step=0;updateAiUI();}
+async function aiQueueRun(){if(AIQ.running||!aiOn()||AIQ.until>Date.now()||!CARDS.some(c=>c.aiPending))return;AIQ.running=true;AIQ.until=0;if(!AIQ.step)AIQ.done=0;updateAiUI();
+  const next=()=>CARDS.filter(x=>x.aiPending&&!AIBUSY.has(x.id)).sort((a,b)=>(AITRY.get(a.id)||0)-(AITRY.get(b.id)||0))[0];
+  const work=async()=>{for(;;){if(AIQ.until)return;const c=next();if(!c)return;AIBUSY.add(c.id);
+    try{const imgs=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!imgs.length){const er=new Error(noImgMsg());er.temp=!!imgErr;throw er;}
+      const {by,r}=await aiAnalyze(imgs,c.type,c.fileName,c.text);applyAI(c,r,by,false);AIQ.step=0;AITRY.delete(c.id);}
+    catch(e){if(e&&e.temp){AITRY.set(c.id,(AITRY.get(c.id)||0)+1);AIBUSY.delete(c.id);aiPause(e.message);return;}c.aiErr=errTxt(e);c.aiErrAt=today();}
     c.aiPending=false;AIBUSY.delete(c.id);if(CARDS.includes(c))await saveCard(c);AIQ.done++;updateAiUI();}};
-  try{await Promise.all([work(),work()]);}finally{AIQ.running=false;updateAiUI();if(CARDS.some(c=>c.aiPending))setTimeout(aiQueueRun,500);}}
+  try{await Promise.all([work(),work()]);}finally{AIQ.running=false;updateAiUI();if(!AIQ.until&&CARDS.some(c=>c.aiPending))setTimeout(aiQueueRun,500);}}
 function aiErrHtml(){const g={};for(const c of aiMissing())if(c.aiErr)g[c.aiErr]=(g[c.aiErr]||0)+1;const L=Object.entries(g).sort((a,b)=>b[1]-a[1]);
   return L.length?`<div class="alert">上次分析失敗：${L.slice(0,3).map(([m,n])=>`${n} 筆｜${esc(m)}`).join('<br>')}</div>`:'';}
 function updateAiUIBox(){updateAiBoxOnly();}
 function updateAiBoxOnly(){const left=CARDS.filter(c=>c.aiPending).length,miss=aiMissing().length;
   document.querySelectorAll('[data-aiq]').forEach(el=>{
+    if(!AIQ.running&&left&&AIQ.until>Date.now()){const d=new Date(AIQ.until);
+      el.innerHTML=`<div class="info">AI 暫停，還有 ${left} 筆，${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 自動繼續<br><span style="font-weight:500">原因：${esc(AIQ.why)}${AI.claude?'':'（未填 Claude 金鑰，沒有備援）'}</span><div class="btns" style="margin-top:6px"><button class="btn sm" data-aigo>立即再試</button><button class="btn sm" data-aistop>停止</button></div></div>`;
+      el.querySelector('[data-aigo]').onclick=aiResume;el.querySelector('[data-aistop]').onclick=aiStop;return;}
     if(AIQ.running||left)el.innerHTML=`<div class="info">AI 補分析中 ${AIQ.done}／${AIQ.done+left}（可以先做別的事，APP 不要關）</div>`;
     else if(miss&&aiOn())el.innerHTML=`<div class="btns" style="margin:4px 0 6px"><button class="btn pri" data-aifill>AI 補分析（${miss} 筆還沒有 AI 結果）</button></div>${aiErrHtml()}`;
     else el.innerHTML='';
-    const b=el.querySelector('[data-aifill]');if(b)b.onclick=async()=>{const L=aiMissing();for(const c of L){c.aiPending=true;c.aiErr='';await DB.put('cards',c);}updateAiUI();aiQueueRun();};});}
+    const b=el.querySelector('[data-aifill]');if(b)b.onclick=async()=>{const L=aiMissing();for(const c of L){c.aiPending=true;c.aiErr='';await DB.put('cards',c);}AIQ.step=0;updateAiUI();aiResume();};});}
 function updateAiUI(){updateAiBoxOnly();if(document.getElementById('list')&&!/^#\/(view|edit|new|settings)/.test(location.hash))renderList(location.hash.startsWith('#/history'));}
 async function aiAnalyze(dataUrls,type,fileName,text){
   const big=type==='deck'?1000:1200;const b64s=[];for(const d of dataUrls)b64s.push(await shrink(d,big,0.75));
-  const prompt=buildPrompt(type,dataUrls.length,fileName)+(text?`\n\n以下是同一主題的文字分析，和圖片一起作為依據（視同圖上內容）：\n${text.slice(0,4000)}`:'');const errs=[];
-  if(AI.gemini){try{return {by:'Gemini',r:parseAI(await withRetry(()=>callGemini(prompt,b64s),[4000,10000]))};}catch(e){errs.push('Gemini：'+e.message);}}
-  if(AI.claude){try{return {by:'Claude',r:parseAI(await withRetry(()=>callClaude(prompt,b64s),[6000]))};}catch(e){errs.push('Claude：'+e.message);}}
-  if(!errs.length)throw new Error('尚未設定 AI 金鑰');throw new Error(errs.join('；'));}
+  let temp=false;const prompt=buildPrompt(type,dataUrls.length,fileName)+(text?`\n\n以下是同一主題的文字分析，和圖片一起作為依據（視同圖上內容）：\n${text.slice(0,4000)}`:'');const errs=[];
+  if(AI.gemini){try{return {by:'Gemini',r:parseAI(await withRetry(()=>callGemini(prompt,b64s),[4000,10000]))};}catch(e){temp=temp||retryable(e);errs.push('Gemini：'+errTxt(e));}}
+  if(AI.claude){try{return {by:'Claude',r:parseAI(await withRetry(()=>callClaude(prompt,b64s),[6000]))};}catch(e){temp=temp||retryable(e);errs.push('Claude：'+errTxt(e));}}
+  if(!errs.length)throw new Error('尚未設定 AI 金鑰');const er=new Error(errs.join('；'));er.temp=temp;throw er;}
 async function testAI(which){toast('測試中…');try{const t=which==='g'?await callGemini('只回覆 OK 兩個字',[]):await callClaude('只回覆 OK 兩個字',[]);alert((which==='g'?'Gemini':'Claude')+' 連線成功：'+String(t).trim().slice(0,30));}
   catch(e){alert((which==='g'?'Gemini':'Claude')+' 失敗：'+(e.message==='Failed to fetch'?'網路連線失敗':e.message));}}
 
@@ -592,7 +618,7 @@ function syncBanner(){
 function updateSyncUI(){document.querySelectorAll('[data-sync]').forEach(el=>el.textContent=syncText());
   document.querySelectorAll('[data-syncbanner]').forEach(el=>{if(location.hash.startsWith('#/history'))return;el.innerHTML=syncBanner();bindRetry(el);});}
 function bindRetry(root){root.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{SYNC.lastErr='';updateSyncUI();flush();});}
-function enqueueAll(resetImgs){if(resetImgs)SYNC.imgs=[];SYNC.queue=CARDS.map(c=>c.id);SYNC.catsDirty=true;SYNC.lastErr='';saveSync();scheduleFlush(100);}
+function enqueueAll(resetImgs){if(resetImgs)SYNC.imgs=[];SYNC.queue=[...(flushing?SYNC.queue.slice(0,1):[]),...CARDS.map(c=>c.id)];SYNC.catsDirty=true;SYNC.lastErr='';saveSync();scheduleFlush(100);}
 async function restoreCloud(){
   if(!syncOn()){alert('請先在設定頁填寫 Apps Script 網址與通行碼。');return;}
   if(CARDS.length&&!confirm(`以 Google Sheets 的資料取代這支手機上的全部資料（目前 ${CARDS.length} 筆）？`))return;
@@ -637,7 +663,7 @@ function viewSettings(){$('#ttl').textContent='設定';const m=$('#main');const 
     ${syncOn()?`<div class="btns"><button class="btn" id="syNow">立即同步</button><button class="btn" id="syAll">全部重新上傳</button><button class="btn dan" id="syRestore">從 Google Sheets 還原</button></div>`:''}
     <div class="note">圖片存在 Google Drive「財經觀點庫圖片」資料夾，資料存在試算表「觀點資料」分頁。每次儲存會自動上傳；沒有網路時先存在手機，連線後自動補傳。</div></div>
   <div class="sec cats"><div class="st">分類</div><ul>${CATS.map((c,i)=>`<li><span class="nm">${esc(c)}</span><span class="note" style="margin:0">${used[c]||0} 筆</span><button class="btn sm" data-up="${i}">↑</button><button class="btn sm" data-ren="${i}">改名</button><button class="btn sm dan" data-cdel="${i}">刪除</button></li>`).join('')}</ul><button class="btn sm" id="catAdd">＋新增分類</button></div>
-  <div class="sec"><div class="st">整理資料</div><div class="note" style="margin:0 0 6px">${dupGroups().length?`有 ${dupGroups().length} 組同檔名的重複資料。`:'目前沒有同檔名的重複資料。'}</div><button class="btn" id="dupBtn">找出重複資料並刪除</button></div>
+  <div class="sec"><div class="st">整理資料</div><div class="note" style="margin:0 0 6px">${dupGroups().length?`有 ${dupGroups().length} 組同檔名的資料，按下後會比對圖片內容，相同的才刪除。`:'目前沒有同檔名的重複資料。'}</div><button class="btn" id="dupBtn">找出重複資料並刪除</button></div>
   <div class="sec"><div class="st">備份檔（手動）</div><div class="note" id="stor">　</div>
     <div class="btns"><button class="btn" id="bk">下載備份檔</button><label class="btn dan">從備份檔還原<input type="file" accept=".json,application/json" id="rsFile" hidden></label></div></div>
   <div class="ver">財經觀點庫 ${APP_VERSION}</div>`;
@@ -682,8 +708,8 @@ async function init(){await openDB();
   CARDS=(await DB.all('cards')).map(normCard);
   $('#backBtn').onclick=()=>{F=null;FID=null;history.length>1?history.back():(location.hash='#/home');};
   window.addEventListener('hashchange',route);route();
-  window.addEventListener('online',()=>{updateSyncUI();flush();});window.addEventListener('offline',updateSyncUI);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){flush();aiQueueRun();}});flush();setTimeout(aiQueueRun,1500);
+  window.addEventListener('online',()=>{updateSyncUI();flush();if(/網路/.test(AIQ.why))aiResume();});window.addEventListener('offline',updateSyncUI);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){flush();if(AIQ.until&&/網路/.test(AIQ.why))aiResume();else aiQueueRun();}});flush();setTimeout(aiQueueRun,1500);
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});}
 const GAS_CODE="// 財經觀點庫 雲端同步（Google Sheets + Google Drive）v1.1.0\n// 只需修改下一行的通行碼，必須和 APP 設定頁填的通行碼完全相同。\nconst TOKEN = '__TOKEN__';\n\nconst SHEET = '觀點資料';\nconst META = '設定';\nconst FOLDER = '財經觀點庫圖片';\nconst HEAD = ['id', '日期', '日期約', '類型', '分類', '主旨', '節目', '發言人', '事件', '來源數', '影片連結',\n  '事後評分', '我的想法', 'AI看法', '思路圖', 'AI', '狀態', '更新時間', '檔名', '頁數', '圖片連結', '資料（程式用，請勿修改）'];\nconst NC = HEAD.length;\n\nfunction doGet() { return out({ ok: true, msg: '財經觀點庫雲端同步已啟用' }); }\n\nfunction doPost(e) {\n  let req;\n  try { req = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: '資料格式錯誤' }); }\n  if (!TOKEN || TOKEN === '__TOKEN__' || req.token !== TOKEN) return out({ ok: false, error: '通行碼錯誤' });\n  const lock = LockService.getScriptLock();\n  lock.waitLock(30000);\n  try {\n    switch (req.action) {\n      case 'ping': return out({ ok: true, count: Math.max(0, sheet_().getLastRow() - 1) });\n      case 'putImages': putImages_(req.images || []); return out({ ok: true });\n      case 'putCard': putCard_(req.card); return out({ ok: true });\n      case 'deleteCard': deleteCard_(req.id); return out({ ok: true });\n      case 'putCats': meta_().getRange(1, 1, 1, 2).setNumberFormat('@').setValues([['cats', JSON.stringify(req.cats || [])]]); return out({ ok: true });\n      case 'listAll': return out(listAll_());\n      case 'getImages': return out({ ok: true, images: getImages_(req.ids || []) });\n    }\n    return out({ ok: false, error: '未知的動作' });\n  } catch (err) {\n    return out({ ok: false, error: String((err && err.message) || err) });\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n\nfunction sheet_() {\n  const ss = SpreadsheetApp.getActive();\n  let sh = ss.getSheetByName(SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET, 0);\n    sh.getRange(1, 1, 1, NC).setValues([HEAD]).setFontWeight('bold');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction meta_() { const ss = SpreadsheetApp.getActive(); return ss.getSheetByName(META) || ss.insertSheet(META); }\n\nfunction folder_() {\n  const p = PropertiesService.getScriptProperties();\n  const id = p.getProperty('folder');\n  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }\n  const f = DriveApp.createFolder(FOLDER);\n  p.setProperty('folder', f.getId());\n  return f;\n}\n\nfunction findRow_(sh, id) {\n  if (sh.getLastRow() < 2) return 0;\n  const r = sh.getRange(2, 1, sh.getLastRow() - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();\n  return r ? r.getRow() : 0;\n}\n\nfunction fileOf_(folder, id) {\n  const it = folder.getFilesByName(id + '.jpg');\n  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; }\n  return null;\n}\n\n// 避免以 = + - @ 開頭的文字被試算表當成公式\nfunction safe_(v) { v = v == null ? '' : String(v); return /^[=+\\-@]/.test(v) ? \"'\" + v : v; }\n\nfunction putImages_(images) {\n  const folder = folder_();\n  images.forEach(function (im) {\n    if (fileOf_(folder, im.id)) return;\n    folder.createFile(Utilities.newBlob(Utilities.base64Decode(String(im.data).split(',')[1]), 'image/jpeg', im.id + '.jpg'));\n  });\n}\n\nfunction mindText_(m) {\n  if (!m) return '';\n  const L = [];\n  if (m.observe) L.push('看到：' + m.observe);\n  (m.explain || []).forEach(function (x, i) { L.push('解釋' + (i + 1) + '：' + x.point + (x.verify ? '（要驗證：' + x.verify + '）' : '')); });\n  if (m.conclusion) L.push('結論：' + m.conclusion);\n  (m.premises || []).forEach(function (p) { L.push('沒講出來的前提：' + p); });\n  return L.join('\\n');\n}\n\nfunction putCard_(c) {\n  if (!c || !c.id) throw new Error('缺少資料');\n  const sh = sheet_(), folder = folder_();\n  let row = findRow_(sh, c.id);\n  if (row) {\n    const keep = {};\n    (c.images || []).forEach(function (x) { keep[x] = 1; });\n    let old = {};\n    try { old = JSON.parse(sh.getRange(row, NC).getDisplayValue()) || {}; } catch (e) {}\n    (old.images || []).forEach(function (iid) {\n      if (!keep[iid]) { const f = fileOf_(folder, iid); if (f) f.setTrashed(true); }\n    });\n  } else {\n    row = sh.getLastRow() + 1;\n  }\n  const links = (c.images || []).map(function (iid) { const f = fileOf_(folder, iid); return f ? f.getUrl() : ''; }).filter(String).join('\\n');\n  const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');\n  const notes = (c.notes || []).map(function (n) { return n.d + '　' + n.t; }).join('\\n');\n  const v = [c.id, c.date, c.dateApprox ? '約' : '', c.type === 'deck' ? '簡報' : '一頁圖', c.cat, c.title, c.show,\n    (c.speakers || []).join('、'), c.event, c.srcCount || '', c.url, c.rating, notes, (c.view || []).join('\\n'), mindText_(c.mind), c.mindBy || '',\n    c.archived ? '歷史' : '進行中', now, c.fileName, (c.images || []).length, links, JSON.stringify(c)].map(safe_);\n  sh.getRange(row, 1, 1, NC).setNumberFormat('@').setValues([v]);\n}\n\nfunction deleteCard_(id) {\n  const sh = sheet_();\n  const row = findRow_(sh, id);\n  if (!row) return;\n  const folder = folder_();\n  let old = {};\n  try { old = JSON.parse(sh.getRange(row, NC).getDisplayValue()) || {}; } catch (e) {}\n  (old.images || []).forEach(function (iid) { const f = fileOf_(folder, iid); if (f) f.setTrashed(true); });\n  sh.deleteRow(row);\n}\n\nfunction listAll_() {\n  const sh = sheet_();\n  const cards = [];\n  const last = sh.getLastRow();\n  if (last >= 2) {\n    sh.getRange(2, NC, last - 1, 1).getDisplayValues().forEach(function (r) {\n      try { const c = JSON.parse(r[0]); if (c && c.id) cards.push(c); } catch (e) {}\n    });\n  }\n  let cats = null;\n  try { const v = meta_().getRange(1, 2).getDisplayValue(); if (v) cats = JSON.parse(v); } catch (e) {}\n  return { ok: true, cards: cards, cats: cats };\n}\n\nfunction getImages_(ids) {\n  const folder = folder_();\n  const list = [];\n  ids.forEach(function (id) {\n    const f = fileOf_(folder, id);\n    if (f) list.push({ id: id, data: 'data:image/jpeg;base64,' + Utilities.base64Encode(f.getBlob().getBytes()) });\n  });\n  return list;\n}\n";
