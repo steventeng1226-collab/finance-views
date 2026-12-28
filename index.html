@@ -26,6 +26,7 @@ nav.bot a.on{color:var(--act);box-shadow:inset 0 3px 0 var(--act)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px}
 .chip{max-width:100%;border:1.5px solid var(--ink2);border-radius:999px;padding:2px 11px;background:#fff;font-weight:700;font-size:14px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.todo{border-color:var(--amb);color:var(--amb);background:var(--ambbg)}.chip.todo.on{background:var(--amb);color:#fff}
 .filt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 0 4px}
 .filt select{padding:5px 6px;font-size:13px}
 .filt select.on{border-color:var(--act);background:var(--actbg);font-weight:700}
@@ -130,7 +131,7 @@ label.f .req{color:var(--red)} label.f .hint{font-weight:500;color:var(--ink2);f
 </nav>
 <script>
 'use strict';
-const APP_VERSION='v1.13.1';
+const APP_VERSION='v1.14.0';
 const DEFAULT_CATS=['市場判讀','總經利率','產業','個股','投資心法'];
 const RATES=['說中','部分','沒說中','還看不出'];
 let CARDS=[],CATS=DEFAULT_CATS.slice();
@@ -172,7 +173,7 @@ const cardById=id=>CARDS.find(c=>c.id===id);
 const stripExt=n=>String(n||'').replace(/\.[A-Za-z0-9]{2,5}$/,'').replace(/[_]+/g,' ').trim();
 const splitNames=s=>String(s||'').split(/[、,，;；\/／]+/).map(x=>x.trim()).filter(Boolean);
 function newCard(){return {id:uid(),type:'img',date:today(),dateApprox:true,dateSrc:'',cat:'',title:'',show:'',speakers:[],event:'',srcCount:'',url:'',
-  rating:'',ratedAt:'',notes:[],mind:null,view:[],viewBy:'',viewAt:'',viewManual:false,aiPending:false,aiWho:'',aiErr:'',aiErrAt:'',titleAuto:false,catAuto:false,text:'',mindBy:'',mindAt:'',fileName:'',images:[],archived:false,createdAt:Date.now(),updatedAt:Date.now()};}
+  rating:'',ratedAt:'',notes:[],mind:null,view:[],viewBy:'',viewAt:'',viewManual:false,aiPending:false,aiHold:false,aiWho:'',aiErr:'',aiErrAt:'',titleAuto:false,catAuto:false,text:'',mindBy:'',mindAt:'',fileName:'',images:[],archived:false,createdAt:Date.now(),updatedAt:Date.now()};}
 function normCard(c){const n=newCard();for(const k of Object.keys(n))if(c[k]!==undefined&&c[k]!==null)n[k]=c[k];
   n.id=c.id||n.id;n.speakers=Array.isArray(n.speakers)?n.speakers:splitNames(n.speakers);n.notes=Array.isArray(n.notes)?n.notes:[];
   n.images=Array.isArray(n.images)?n.images:[];n.view=Array.isArray(n.view)?n.view:[];n.archived=!!n.archived;n.dateApprox=!!n.dateApprox;if(!RATES.includes(n.rating))n.rating='';
@@ -185,7 +186,7 @@ function fileDate(f){const t=f&&f.lastModified;return t?ymd(new Date(t)):today()
 const typeName=c=>c.type==='deck'?'簡報':'一頁圖';
 
 /* ---------- 路由 ---------- */
-let Q='',FC='',FS='',FP='',FE='',SEL=null;
+let Q='',FC='',FS='',FP='',FE='',FT=false,SEL=null;
 function route(){const[,r,id]=(location.hash||'#/home').split('/');
   const tab=r==='edit'?'new':r==='view'?'':r||'home';
   document.querySelectorAll('nav.bot a').forEach(a=>a.classList.toggle('on',a.dataset.r===tab));
@@ -208,15 +209,16 @@ function opts(vals,cur,label){return `<option value="">${label}</option>`+vals.m
 function renderList(hist){const base=CARDS.filter(c=>!!c.archived===hist);
   const cats=['',...CATS,...[...new Set(base.map(c=>c.cat))].filter(x=>x&&!CATS.includes(x))];
   if(FC&&!cats.includes(FC))FC='';
-  $('#chips').innerHTML=cats.map(c=>{const n=c?base.filter(x=>x.cat===c).length:base.length;return c&&!n?'':`<button class="chip ${FC===c?'on':''}" data-c="${esc(c)}">${esc(c||'全部')} ${n}</button>`;}).join('');
-  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{FC=b.dataset.c;renderList(hist);});
+  const todo=hist?0:base.filter(noAi).length;if(!todo&&!hist)FT=false;const ft=FT&&!hist;
+  $('#chips').innerHTML=cats.map(c=>{const n=c?base.filter(x=>x.cat===c).length:base.length;return c&&!n?'':`<button class="chip ${FC===c&&!ft?'on':''}" data-c="${esc(c)}">${esc(c||'全部')} ${n}</button>${!c&&todo?`<button class="chip todo ${ft?'on':''}" data-todo>待分析 ${todo}</button>`:''}`;}).join('');
+  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{FT='todo' in b.dataset;FC=FT?'':b.dataset.c;renderList(hist);});
   const shows=[...new Set(base.map(c=>c.show).filter(Boolean))].sort(),spk=[...new Set(base.flatMap(c=>c.speakers))].sort(),evs=[...new Set(base.map(c=>c.event).filter(Boolean))].sort();
   if(FS&&!shows.includes(FS))FS='';if(FP&&!spk.includes(FP))FP='';if(FE&&!evs.includes(FE))FE='';
   const fl=$('#filt');fl.innerHTML=(shows.length||spk.length||evs.length)?`<select id="fS" class="${FS?'on':''}">${opts(shows,FS,'全部節目')}</select><select id="fP" class="${FP?'on':''}">${opts(spk,FP,'全部發言人')}</select><select id="fE" class="${FE?'on':''}">${opts(evs,FE,'全部事件')}</select>`:'';
   if($('#fS')){$('#fS').onchange=e=>{FS=e.target.value;renderList(hist);};$('#fP').onchange=e=>{FP=e.target.value;renderList(hist);};$('#fE').onchange=e=>{FE=e.target.value;renderList(hist);};}
   const terms=Q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const hay=c=>[c.title,c.cat,c.date,c.show,c.speakers.join(' '),c.event,c.fileName,c.notes.map(n=>n.t).join(' '),mindText(c.mind),c.view.join(' '),c.text,typeName(c)].join(' ').toLowerCase();
-  const res=base.filter(c=>(!FC||c.cat===FC)&&(!FS||c.show===FS)&&(!FP||c.speakers.includes(FP))&&(!FE||c.event===FE)&&terms.every(t=>hay(c).includes(t)))
+  const res=base.filter(c=>(!ft||noAi(c))&&(!FC||c.cat===FC)&&(!FS||c.show===FS)&&(!FP||c.speakers.includes(FP))&&(!FE||c.event===FE)&&terms.every(t=>hay(c).includes(t)))
     .sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
   let h='';
   if(FS||FP){const t={};RATES.forEach(r=>t[r]=0);let none=0;res.forEach(c=>c.rating?t[c.rating]++:none++);
@@ -249,7 +251,7 @@ async function viewCard(id){const c=cardById(id);const m=$('#main');if(!c){m.inn
   <div class="kv">${c.show?`<b>節目</b><span>${esc(c.show)}</span>`:''}${sp?`<b>發言人</b><span>${esc(sp)}</span>`:''}${c.event?`<b>事件</b><span>${esc(c.event)}</span>`:''}${c.srcCount?`<b>來源數</b><span>${esc(c.srcCount)} 個</span>`:''}${c.url?`<b>影片</b><span><a href="${esc(c.url)}" target="_blank" rel="noopener">開啟原始影片</a></span>`:''}</div>
   ${imgH}
   <div class="aiv"><div class="h"><span>AI 看法${c.view.length?`・${esc(c.viewBy||c.mindBy)}${c.viewAt?'・'+esc(c.viewAt):''}`:''}</span><button id="vPaste">貼上</button><button id="vGen">${c.view.length?'重新產生':'產生'}</button></div>
-    ${c.view.length?`<ul>${c.view.slice(0,5).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:(c.aiPending?'<div class="note" style="margin:0">AI 分析排隊中'+(AIQ.until>Date.now()?'（暫停：'+esc(AIQ.why)+'）':'…')+'</div>':c.aiErr?`<div class="note" style="margin:0;color:var(--red);font-weight:700">AI 分析失敗（${esc(c.aiErrAt)}）：${esc(c.aiErr)}</div>`:'<div class="note" style="margin:0">還沒有 AI 看法。</div>')}<div class="note" id="vMsg" style="display:none;margin:2px 0 0"></div></div>
+    ${c.view.length?`<ul>${c.view.slice(0,5).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:(c.aiPending?'<div class="note" style="margin:0">AI 分析排隊中'+(AIQ.until>Date.now()?'（暫停：'+esc(AIQ.why)+'）':'…')+'</div>':c.aiErr?`<div class="note" style="margin:0;color:var(--red);font-weight:700">AI 分析失敗（${esc(c.aiErrAt)}）：${esc(c.aiErr)}</div>`:`<div class="note" style="margin:0">${c.aiHold?'已暫存，等你按「產生」或首頁的「AI 補分析」。':'還沒有 AI 看法。'}</div>`)}<div class="note" id="vMsg" style="display:none;margin:2px 0 0"></div></div>
   ${c.text?`<details class="sec txa"><summary>文字分析<small>取自原 PDF</small></summary><div>${esc(c.text)}</div></details>`:''}
   <div class="sec"><div class="st">事後評分<small>${c.ratedAt?'評於 '+esc(c.ratedAt):'他們說得準不準？'}</small></div><div class="rates">${RATES.map(r=>`<button class="rt-${r} ${c.rating===r?'on':''}" data-rate="${r}">${r}</button>`).join('')}</div></div>
   <div class="sec notes"><div class="st">我的想法<small>可以一直追加</small></div>
@@ -277,7 +279,7 @@ async function viewCard(id){const c=cardById(id);const m=$('#main');if(!c){m.inn
     if(aiBoth()){const k=await pick(had&&!manual?'重新產生會取代目前的「AI 看法」和「思路圖」。用哪個 AI？':'用哪個 AI？',['Gemini','Claude（按用量計費）']);if(k<0)return;who=k?'c':'g';}
     const btn=$(btnId),msg=$(msgId);btn.disabled=true;msg.style.display='';msg.textContent=(who?(who==='c'?'Claude':'Gemini'):'AI')+' 分析中…'+(n>5?`（${n} 頁，約需 1 分鐘）`:'');const m0=msg.textContent,off=ticker(x=>{msg.textContent=`${m0} 已等 ${x} 秒`;});
     try{const all=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!all.length)throw new Error(noImgMsg());
-      const {by,r}=await aiAnalyze(all,c.type,c.fileName,c.text,who);c.aiPending=false;c.aiWho='';c.aiErr='';AITRY.delete(c.id);c.mind=r.mind;c.mindBy=by;c.mindAt=today();if(!keepView){c.view=r.view;c.viewBy=by;c.viewAt=today();c.viewManual=false;}await saveCard(c);toast(keepView?'思路圖已更新':'AI 看法與思路圖已更新');viewCard(id);}
+      const {by,r}=await aiAnalyze(all,c.type,c.fileName,c.text,who);c.aiPending=false;c.aiHold=false;c.aiWho='';c.aiErr='';AITRY.delete(c.id);if(!had)applyAI(c,r,by,false);c.mind=r.mind;c.mindBy=by;c.mindAt=today();if(!keepView){c.view=r.view;c.viewBy=by;c.viewAt=today();c.viewManual=false;}await saveCard(c);toast(keepView?'思路圖已更新':'AI 看法與思路圖已更新');viewCard(id);}
     catch(e){off();btn.disabled=false;msg.textContent='產生失敗：'+errTxt(e);}finally{off();}};
   $('#mmGen').onclick=()=>regen('#mmGen','#mmMsg');$('#vGen').onclick=()=>regen('#vGen','#vMsg');$('#vPaste').onclick=()=>pasteView(c);}
 function viewLines(t){return String(t||'').split(/\r?\n+/).map(x=>x.replace(/^\s*(?:[-*•・●▪︎]|\d+[.、)）]|[①-⑨])\s*/,'').trim()).filter(Boolean).slice(0,5);}
@@ -327,9 +329,9 @@ function openViewer(c,urls,start){let idx=start||0;const v=document.createElemen
   load(idx);}
 
 /* ---------- 新增／編輯 ---------- */
-let F=null,F0=null,FID=null,FIMGS=[],FNEW=new Set(),FMSG='',FBUSY=false;
+let F=null,F0=null,FID=null,FIMGS=[],FNEW=new Set(),FMSG='',FBUSY=false,FCTX=null;
 async function viewEdit(id,share){
-  if(!F||FID!==(id||'new')){FID=id||'new';
+  if(!F||FID!==(id||'new')){FID=id||'new';if(FCTX)FCTX.ac.abort();
     if(id){const c=cardById(id);if(!c){$('#main').innerHTML='<div class="empty">找不到這筆資料。</div>';return;}F=JSON.parse(JSON.stringify(c));F0=JSON.parse(JSON.stringify(c));}
     else{F=newCard();}
     FNEW=new Set();FIMGS=[];FMSG='';for(const i of F.images)FIMGS.push({id:i,data:await getImg(i)});}
@@ -345,7 +347,7 @@ function renderForm(){const m=$('#main');const isNew=FID==='new';const cats=CATS
   <div class="prog" id="fMsg" style="${FMSG?'':'display:none'}">${esc(FMSG)}</div>
   ${FIMGS.length?`<div class="thumbs">${FIMGS.slice(0,6).map(o=>`<img src="${o.data}" alt="">`).join('')}${FIMGS.length>6?`<div class="note">…共 ${FIMGS.length} 頁</div>`:''}</div>
     <div class="note" style="margin-top:0">${typeName(F)}${F.fileName?'・'+esc(F.fileName):''}${F.mind?`・AI 看法與思路圖已產生（${esc(F.mindBy)}）`:''}</div>
-    <div class="btns" style="margin-top:4px"><button class="btn sm" id="fAi">${F.mind?'AI 重新分析':'AI 分析'}</button>${aiBoth()?'<button class="btn sm" id="fAiC">用 Claude 分析</button>':''}</div>`:''}
+    <div class="btns" style="margin-top:4px"><button class="btn sm" id="fAi">${F.mind?'AI 重新分析':'AI 分析'}</button>${aiBoth()?'<button class="btn sm" id="fAiC">用 Claude 分析</button>':''}${isNew&&!F.mind?'<button class="btn sm" id="fHold">先暫存</button>':''}</div>`:''}
   <div class="grid2"><div><label class="f">日期 <span class="req">＊</span></label><input type="date" id="fDate" value="${esc(F.date)}"><label class="chk"><input type="checkbox" id="fApx" ${F.dateApprox?'checked':''}>約（不確定是節目當天）</label></div>
   <div><label class="f">分類 <span class="req">＊</span></label><select id="fCat"><option value="">請選擇</option>${cats.map(c=>`<option ${c===F.cat?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new__">＋新增分類…</option></select></div></div>
   ${srcTxt?`<div class="note">日期來源：${srcTxt}</div>`:''}
@@ -364,7 +366,7 @@ function renderForm(){const m=$('#main');const isNew=FID==='new';const cats=CATS
   $('#fSpk').oninput=e=>F.speakers=splitNames(e.target.value);$('#fEv').oninput=e=>F.event=e.target.value;$('#fUrl').oninput=e=>F.url=e.target.value.trim();
   if($('#fSrc'))$('#fSrc').oninput=e=>F.srcCount=e.target.value;
   $('#fCat').onchange=e=>{if(e.target.value==='__new__'){const n=(prompt('新分類名稱')||'').trim();F.cat=n||'';F.catAuto=false;renderForm();}else{F.cat=e.target.value;F.catAuto=false;}};
-  if($('#fAi'))$('#fAi').onclick=()=>runAiForm(true);if($('#fAiC'))$('#fAiC').onclick=()=>runAiForm(true,'c');
+  if($('#fAi'))$('#fAi').onclick=()=>runAiForm(true);if($('#fAiC'))$('#fAiC').onclick=()=>runAiForm(true,'c');if($('#fHold'))$('#fHold').onclick=holdForm;
   $('#fSave').onclick=saveForm;$('#fCancel').onclick=()=>{F=null;FID=null;history.length>1?history.back():(location.hash='#/home');};
   if($('#fDel'))$('#fDel').onclick=()=>delCard(cardById(F.id));}
 async function handleFiles(files){if(FBUSY){toast('還在處理上一批，請稍候');return;}
@@ -388,15 +390,16 @@ async function loadPdf(f){FBUSY=true;try{setMsg('讀取 PDF 中…');const pages
   FBUSY=false;if(aiOn())runAiForm(false);}
 async function runAiForm(force,who){if(!aiOn()){alert('請先到設定頁填寫 Gemini 或 Claude 的金鑰。');return;}if(!FIMGS.length)return;
   const form=F,lock=v=>['#fAi','#fAiC'].forEach(q=>{if($(q))$(q).disabled=v;});FBUSY=true;lock(true);
+  const ctx=FCTX={ac:new AbortController(),t0:Date.now(),ms:0},halt=new Promise((_,no)=>ctx.ac.signal.addEventListener('abort',()=>no(new Error('中斷')),{once:true}));
   setMsg(`${who==='c'?'Claude':'AI'} 分析中…${FIMGS.length>5?`（${FIMGS.length} 頁，約需 1 分鐘）`:''}`);
   const m0=FMSG,off=ticker(x=>{if(F===form)setMsg(`${m0} 已等 ${x} 秒`);});
-  try{const {by,r}=await aiAnalyze(FIMGS.map(o=>o.data),F.type,F.fileName,F.text,who);off();if(F!==form)return;
+  try{const {by,r}=await Promise.race([aiAnalyze(FIMGS.map(o=>o.data),F.type,F.fileName,F.text,who,ctx),halt]);off();if(F!==form)return;
     applyAI(F,r,by,force);F.aiPending=false;F.aiWho='';setMsg(`AI（${by}）已填入主旨、日期、AI 看法與思路圖，請確認後儲存。`);renderForm();}
-  catch(e){off();if(F===form){setMsg('AI 分析失敗：'+e.message+'。'+(aiBoth()&&who!=='c'?'可以按「用 Claude 分析」，或':'可以')+'先自己填，儲存後再到檢視頁產生思路圖。');lock(false);}}
-  finally{off();FBUSY=false;}}
+  catch(e){off();if(F===form&&!ctx.ac.signal.aborted){setMsg('AI 分析失敗：'+e.message+'。'+(FID==='new'?`可以按「先暫存」，之後再分析${aiBoth()&&who!=='c'?'；也可以按「用 Claude 分析」':''}。`:'可以先儲存，之後再到檢視頁產生。'));lock(false);}}
+  finally{off();if(FCTX===ctx){FCTX=null;FBUSY=false;}}}
 function applyAI(c,r,by,force){
   if(r.title&&(!c.title||c.titleAuto||(force&&c.type==='img'))){c.title=String(r.title).trim();c.titleAuto=false;}
-  c.aiErr='';
+  c.aiErr='';c.aiHold=false;
   const d=normDate(r.date);if(d&&c.dateSrc!=='手動'){c.date=d;c.dateApprox=false;c.dateSrc='圖上';}
   if(r.show&&!c.show)c.show=String(r.show).trim();
   const sp=Array.isArray(r.speakers)?r.speakers.map(x=>String(x).trim()).filter(Boolean):splitNames(r.speakers);if(sp.length&&!c.speakers.length)c.speakers=sp;
@@ -404,17 +407,25 @@ function applyAI(c,r,by,force){
   if(r.mind){c.mind=r.mind;c.mindBy=by;c.mindAt=today();}
   if(r.view&&r.view.length){c.view=r.view;c.viewBy=by;c.viewAt=today();}}
 function dupOf(c){return CARDS.find(x=>x.id!==c.id&&((c.fileName&&x.fileName===c.fileName)||(x.date===c.date&&x.title.trim()===c.title.trim())));}
+/* 先暫存：不填欄位也能存，主旨用檔名、分類先放預設，之後 AI 分析時補上 */
+async function holdForm(){if(!FIMGS.length)return;const b=$('#fHold');if(b&&b.disabled)return;const dp=dupOf(F);
+  if(dp&&F.fileName&&dp.fileName===F.fileName&&!confirm(`可能重複：已有一筆「${dp.date}｜${dp.title}」（同檔名）。仍要暫存？`))return;
+  if(b)b.disabled=true;if(FCTX)FCTX.ac.abort();
+  F.title=F.title.trim();F.show=F.show.trim();F.event=F.event.trim();if(!F.title){F.title=stripExt(F.fileName)||'（待補主旨）';F.titleAuto=true;}
+  if(!F.date){F.date=today();F.dateApprox=true;F.dateSrc='檔案';}if(!F.cat)autoCat(F);F.aiHold=true;await commitForm('已暫存，之後按「AI 補分析」');}
 async function saveForm(){if(FBUSY&&!confirm('AI 還在分析，現在儲存就不會帶入 AI 的結果。仍要儲存？'))return;
   F.title=F.title.trim();F.show=F.show.trim();F.event=F.event.trim();const miss=[];if(!F.date)miss.push('日期');if(!F.cat)miss.push('分類');if(!F.title)miss.push('主旨');
   if(miss.length){alert('請填寫：'+miss.join('、'));return;}
   if(FID==='new'&&!FIMGS.length&&!confirm('還沒有選圖片或 PDF，仍要儲存？'))return;
   const dp=dupOf(F);if(dp&&!confirm(`可能重複：已有一筆「${dp.date}｜${dp.title}」${dp.fileName&&dp.fileName===F.fileName?'（同檔名）':''}。仍要儲存？`))return;
+  await commitForm('已儲存');}
+async function commitForm(done){
   if(!CATS.includes(F.cat)){CATS.push(F.cat);await saveCats();}
   const keep=new Set(FIMGS.map(o=>o.id));for(const o of FIMGS)if(FNEW.has(o.id))await putImg(o.id,o.data);
   const old=cardById(F.id);if(old)for(const i of old.images)if(!keep.has(i)){await DB.del('images',i);IMG.delete(i);}
   F.images=FIMGS.map(o=>o.id);let c=F;
   if(old&&F0){for(const k of Object.keys(F))if(JSON.stringify(F[k])!==JSON.stringify(F0[k]))old[k]=F[k];c=old;}
-  F=null;F0=null;FID=null;await saveCard(c);toast('已儲存');location.hash=c.archived?'#/history':'#/home';}
+  F=null;F0=null;FID=null;await saveCard(c);toast(done);location.hash=c.archived?'#/history':'#/home';}
 async function removeCards(list){const ids=new Set(list.map(c=>c.id));
   for(const c of list){for(const i of c.images){await DB.del('images',i);IMG.delete(i);}await DB.del('cards',c.id);queueDelete(c.id);}
   CARDS=CARDS.filter(x=>!ids.has(x.id));}
@@ -549,13 +560,14 @@ const errTxt=e=>/Failed to fetch|NetworkError/i.test((e&&e.message)||'')?'網路
 async function withRetry(fn,waits){for(let i=0;;i++){try{return await fn();}catch(e){if(i>=waits.length||!retryable(e)||e.late)throw e;await sleep(waits[i]);}}}
 /* 背景 AI 補分析：同時 2 筆 */
 const AIQ={running:false,done:0,until:0,why:'',step:0,timer:null};const AIBUSY=new Map(),AITRY=new Map();
-const aiMissing=()=>CARDS.filter(c=>!c.archived&&!c.aiPending&&!c.mind&&!c.view.length&&c.images.length);
+const noAi=c=>!c.mind&&!c.view.length&&c.images.length>0;const aiMissing=()=>CARDS.filter(c=>!c.archived&&!c.aiPending&&noAi(c));
 /* 次數上限、塞車、斷網＝暫時性問題：保留在佇列，1→2→5→10→30 分鐘後自動再試 */
 function aiPause(why){if(AIQ.until>Date.now())return;const m=[1,2,5,10,30][Math.min(AIQ.step++,4)];AIQ.why=why;AIQ.until=Date.now()+m*60000;clearTimeout(AIQ.timer);AIQ.timer=setTimeout(()=>aiQueueRun(),m*60000+200);}
 function aiResume(){clearTimeout(AIQ.timer);AIQ.until=0;aiQueueRun();}
+/* 先暫存：不再自動重試，等使用者按「AI 補分析」 */
 async function aiStop(){clearTimeout(AIQ.timer);AIQ.until=0;const L=CARDS.filter(c=>c.aiPending);
-  for(const c of L){c.aiPending=false;c.aiWho='';c.aiErr=AIQ.why||'手動停止';c.aiErrAt=today();}
-  for(const x of [...AIBUSY.values()])x.ac.abort();AIQ.step=0;updateAiUI();for(const c of L)await DB.put('cards',c);}
+  for(const c of L){c.aiPending=false;c.aiWho='';c.aiErr='';c.aiHold=true;AITRY.delete(c.id);}
+  for(const x of [...AIBUSY.values()])x.ac.abort();AIQ.step=0;updateAiUI();if(L.length)toast(`已暫存 ${L.length} 筆`);for(const c of L)if(CARDS.includes(c)&&c.aiHold)await saveCard(c);}
 async function aiQueueRun(){if(AIQ.running||!aiOn()||AIQ.until>Date.now()||!CARDS.some(c=>c.aiPending))return;AIQ.running=true;AIQ.until=0;AIQ.why='';if(!AIQ.step)AIQ.done=0;updateAiUI();const tm=setInterval(aiSec,1000);
   const next=()=>CARDS.filter(x=>x.aiPending&&!AIBUSY.has(x.id)).sort((a,b)=>(whoOf(b.aiWho)==='c')-(whoOf(a.aiWho)==='c')||(AITRY.get(a.id)||0)-(AITRY.get(b.id)||0))[0];
   const work=async()=>{for(;;){if(AIQ.until)return;const c=next();if(!c)return;const ctx={ac:new AbortController(),t0:Date.now(),ms:0};AIBUSY.set(c.id,ctx);
@@ -566,11 +578,11 @@ async function aiQueueRun(){if(AIQ.running||!aiOn()||AIQ.until>Date.now()||!CARD
       if(e&&e.temp&&c.aiPending){AITRY.set(c.id,(AITRY.get(c.id)||0)+1);AIBUSY.delete(c.id);aiPause(e.message);return;}if(c.aiPending){c.aiErr=errTxt(e);c.aiErrAt=today();}}
     c.aiPending=false;c.aiWho='';AIBUSY.delete(c.id);if(CARDS.includes(c))await saveCard(c);AIQ.done++;updateAiUI();}};
   try{await Promise.all([work(),work()]);}finally{clearInterval(tm);AIQ.running=false;updateAiUI();if(!AIQ.until&&CARDS.some(c=>c.aiPending))setTimeout(aiQueueRun,500);}}
-function aiErrHtml(){const g={};for(const c of aiMissing())if(c.aiErr)g[c.aiErr]=(g[c.aiErr]||0)+1;const L=Object.entries(g).sort((a,b)=>b[1]-a[1]);
-  return L.length?`<div class="alert">上次沒有完成：${L.slice(0,3).map(([m,n])=>`${n} 筆｜${esc(m)}`).join('<br>')}</div>`:'';}
+function aiErrHtml(){const g={},h=aiMissing().filter(c=>c.aiHold).length,H=h?`<div class="info">已暫存 ${h} 筆，等你按「AI 補分析」，不會自動執行。</div>`:'';for(const c of aiMissing())if(c.aiErr)g[c.aiErr]=(g[c.aiErr]||0)+1;const L=Object.entries(g).sort((a,b)=>b[1]-a[1]);
+  return H+(L.length?`<div class="alert">上次沒有完成：${L.slice(0,3).map(([m,n])=>`${n} 筆｜${esc(m)}`).join('<br>')}</div>`:'');}
 /* 指定這一批用哪個 AI；做完就清掉，下次仍從 Gemini 開始 */
 async function aiBatch(L,who){if(!L.length)return;if(who==='c'&&aiBoth()&&!confirm(`用 Claude 分析 ${L.length} 筆？\nClaude API 按用量計費。只跑這一批，之後仍用 Gemini。`))return;
-  L=L.filter(c=>CARDS.includes(c));for(const c of L){c.aiPending=true;c.aiWho=who;c.aiErr='';AITRY.delete(c.id);}clearTimeout(AIQ.timer);AIQ.until=0;AIQ.step=0;
+  L=L.filter(c=>CARDS.includes(c));for(const c of L){c.aiPending=true;c.aiHold=false;c.aiWho=who;c.aiErr='';AITRY.delete(c.id);}clearTimeout(AIQ.timer);AIQ.until=0;AIQ.step=0;
   for(const c of L){const x=AIBUSY.get(c.id);if(x)x.ac.abort();}updateAiUI();for(const c of L)await DB.put('cards',c);aiResume();}
 const aiGQ=()=>CARDS.filter(c=>c.aiPending&&whoOf(c.aiWho)==='g');
 /* 只更新秒數文字，不重畫按鈕 */
@@ -580,9 +592,9 @@ function aiSec(){const L=[...AIBUSY.values()].sort((a,b)=>a.t0-b.t0),x=L[0];cons
 function updateAiBoxOnly(){const Q=CARDS.filter(c=>c.aiPending),left=Q.length,miss=aiMissing().length,gq=aiGQ();
   document.querySelectorAll('[data-aiq]').forEach(el=>{const on=(k,f)=>{const b=el.querySelector('['+k+']');if(b)b.onclick=f;};
     if(!AIQ.running&&left&&AIQ.until>Date.now()){const d=new Date(AIQ.until);
-      el.innerHTML=`<div class="info">AI 暫停，還有 ${left} 筆，${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 自動再試<br><span style="font-weight:500">原因：${esc(AIQ.why)}</span><div class="btns" style="margin-top:6px"><button class="btn sm" data-aigo>立即再試</button>${aiBoth()?(gq.length?`<button class="btn sm" data-aisw="c">改用 Claude（${gq.length} 筆）</button>`:`<button class="btn sm" data-aisw="">改回 Gemini（${left} 筆）</button>`):''}<button class="btn sm" data-aistop>停止</button></div></div>`;
+      el.innerHTML=`<div class="info">AI 暫停，還有 ${left} 筆，${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 自動再試<br><span style="font-weight:500">原因：${esc(AIQ.why)}</span><div class="btns" style="margin-top:6px"><button class="btn sm" data-aigo>立即再試</button>${aiBoth()?(gq.length?`<button class="btn sm" data-aisw="c">改用 Claude（${gq.length} 筆）</button>`:`<button class="btn sm" data-aisw="">改回 Gemini（${left} 筆）</button>`):''}<button class="btn sm" data-aistop>先暫存</button></div></div>`;
       on('data-aigo',aiResume);on('data-aistop',aiStop);on('data-aisw',()=>{const g=aiGQ();return aiBatch(g.length?g:CARDS.filter(c=>c.aiPending),g.length?'c':'');});return;}
-    if(AIQ.running||left){el.innerHTML=`<div class="info">AI 補分析中${aiBoth()?(gq.length<left?'（Claude）':'（Gemini）'):''} ${AIQ.done}／${AIQ.done+left}（可以先做別的事，APP 不要關）<br><span style="font-weight:500" data-aisec></span>${left?`<div class="btns" style="margin-top:6px">${aiBoth()&&gq.length?`<button class="btn sm" data-aisw>改用 Claude（${gq.length} 筆）</button>`:''}<button class="btn sm" data-aistop>停止</button></div>`:''}</div>`;on('data-aistop',aiStop);on('data-aisw',()=>aiBatch(aiGQ(),'c'));aiSec();}
+    if(AIQ.running||left){el.innerHTML=`<div class="info">AI 補分析中${aiBoth()?(gq.length<left?'（Claude）':'（Gemini）'):''} ${AIQ.done}／${AIQ.done+left}（可以先做別的事，APP 不要關）<br><span style="font-weight:500" data-aisec></span>${left?`<div class="btns" style="margin-top:6px">${aiBoth()&&gq.length?`<button class="btn sm" data-aisw>改用 Claude（${gq.length} 筆）</button>`:''}<button class="btn sm" data-aistop>先暫存</button></div>`:''}</div>`;on('data-aistop',aiStop);on('data-aisw',()=>aiBatch(aiGQ(),'c'));aiSec();}
     else if(miss&&aiOn()){el.innerHTML=`<div class="btns" style="margin:4px 0 6px"><button class="btn pri" data-aifill>AI 補分析（${miss} 筆${aiBoth()?'':'還沒有 AI 結果'}）</button>${aiBoth()?'<button class="btn" data-aifillc>用 Claude 補分析</button>':''}</div>${aiErrHtml()}`;
       on('data-aifill',()=>aiBatch(aiMissing(),''));on('data-aifillc',()=>aiBatch(aiMissing(),'c'));}
     else el.innerHTML='';});}
