@@ -130,7 +130,7 @@ label.f .req{color:var(--red)} label.f .hint{font-weight:500;color:var(--ink2);f
 </nav>
 <script>
 'use strict';
-const APP_VERSION='v1.12.0';
+const APP_VERSION='v1.13.0';
 const DEFAULT_CATS=['市場判讀','總經利率','產業','個股','投資心法'];
 const RATES=['說中','部分','沒說中','還看不出'];
 let CARDS=[],CATS=DEFAULT_CATS.slice();
@@ -172,7 +172,7 @@ const cardById=id=>CARDS.find(c=>c.id===id);
 const stripExt=n=>String(n||'').replace(/\.[A-Za-z0-9]{2,5}$/,'').replace(/[_]+/g,' ').trim();
 const splitNames=s=>String(s||'').split(/[、,，;；\/／]+/).map(x=>x.trim()).filter(Boolean);
 function newCard(){return {id:uid(),type:'img',date:today(),dateApprox:true,dateSrc:'',cat:'',title:'',show:'',speakers:[],event:'',srcCount:'',url:'',
-  rating:'',ratedAt:'',notes:[],mind:null,view:[],viewBy:'',viewAt:'',viewManual:false,aiPending:false,aiErr:'',aiErrAt:'',titleAuto:false,catAuto:false,text:'',mindBy:'',mindAt:'',fileName:'',images:[],archived:false,createdAt:Date.now(),updatedAt:Date.now()};}
+  rating:'',ratedAt:'',notes:[],mind:null,view:[],viewBy:'',viewAt:'',viewManual:false,aiPending:false,aiWho:'',aiErr:'',aiErrAt:'',titleAuto:false,catAuto:false,text:'',mindBy:'',mindAt:'',fileName:'',images:[],archived:false,createdAt:Date.now(),updatedAt:Date.now()};}
 function normCard(c){const n=newCard();for(const k of Object.keys(n))if(c[k]!==undefined&&c[k]!==null)n[k]=c[k];
   n.id=c.id||n.id;n.speakers=Array.isArray(n.speakers)?n.speakers:splitNames(n.speakers);n.notes=Array.isArray(n.notes)?n.notes:[];
   n.images=Array.isArray(n.images)?n.images:[];n.view=Array.isArray(n.view)?n.view:[];n.archived=!!n.archived;n.dateApprox=!!n.dateApprox;if(!RATES.includes(n.rating))n.rating='';
@@ -203,7 +203,7 @@ function viewList(hist){$('#ttl').innerHTML=`${hist?'歷史區':'財經觀點庫
   m.innerHTML=`<div data-syncbanner>${hist?'':syncBanner()}</div>${hist||aiOn()?'':'<div class="info">尚未設定 AI 金鑰，新增時不會自動產生主旨和思路圖。 <a class="btn sm" href="#/settings">去設定</a></div>'}${hist?'':'<div data-aiq></div>'}
   <div class="search"><input type="search" id="q" placeholder="搜尋主旨、發言人、想法…" value="${esc(Q)}" enterkeyhint="search"><button class="btn" id="selBtn">${SEL?'取消選取':'選取'}</button></div><div id="selBar"></div>
   <div class="chips" id="chips"></div><div class="filt" id="filt"></div><div id="list"></div>`;
-  bindRetry(m);const q=$('#q');q.oninput=()=>{Q=q.value;renderList(hist);};$('#selBtn').onclick=()=>{SEL=SEL?null:new Set();$('#selBtn').textContent=SEL?'取消選取':'選取';renderList(hist);};renderList(hist);if(!hist)updateAiUIBox();}
+  bindRetry(m);const q=$('#q');q.oninput=()=>{Q=q.value;renderList(hist);};$('#selBtn').onclick=()=>{SEL=SEL?null:new Set();$('#selBtn').textContent=SEL?'取消選取':'選取';renderList(hist);};renderList(hist);if(!hist)updateAiBoxOnly();}
 function opts(vals,cur,label){return `<option value="">${label}</option>`+vals.map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('');}
 function renderList(hist){const base=CARDS.filter(c=>!!c.archived===hist);
   const cats=['',...CATS,...[...new Set(base.map(c=>c.cat))].filter(x=>x&&!CATS.includes(x))];
@@ -271,12 +271,13 @@ async function viewCard(id){const c=cardById(id);const m=$('#main');if(!c){m.inn
   $('#vDel').onclick=()=>delCard(c);
   $('#vArch').onclick=async()=>{c.archived=!c.archived;await saveCard(c);toast(c.archived?'已移到歷史區':'已移回首頁');location.hash=c.archived?'#/history':'#/home';};
   const regen=async(btnId,msgId)=>{if(!aiOn()){alert('請先到設定頁填寫 Gemini 或 Claude 的金鑰。');return;}
-    let keepView=false;
+    let keepView=false,who='';const had=!!(c.mind||c.view.length),manual=c.viewManual&&c.view.length;
     if(c.viewManual&&c.view.length)keepView=!confirm('目前的 AI 看法是你貼上的「Claude 對話」版本。\n按「確定」：一起換成 AI 新產生的版本\n按「取消」：保留貼上的看法，只更新思路圖');
-    else if((c.mind||c.view.length)&&!confirm('重新產生會同時取代目前的「AI 看法」和「思路圖」，確定？'))return;
-    const btn=$(btnId),msg=$(msgId);btn.disabled=true;msg.style.display='';msg.textContent='AI 分析中…'+(n>5?`（${n} 頁，約需 1 分鐘）`:'');
+    else if(had&&!aiBoth()&&!confirm('重新產生會同時取代目前的「AI 看法」和「思路圖」，確定？'))return;
+    if(aiBoth()){const k=await pick(had&&!manual?'重新產生會取代目前的「AI 看法」和「思路圖」。用哪個 AI？':'用哪個 AI？',['Gemini','Claude（按用量計費）']);if(k<0)return;who=k?'c':'g';}
+    const btn=$(btnId),msg=$(msgId);btn.disabled=true;msg.style.display='';msg.textContent=(who?(who==='c'?'Claude':'Gemini'):'AI')+' 分析中…'+(n>5?`（${n} 頁，約需 1 分鐘）`:'');
     try{const all=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!all.length)throw new Error(noImgMsg());
-      const {by,r}=await aiAnalyze(all,c.type,c.fileName,c.text);c.mind=r.mind;c.mindBy=by;c.mindAt=today();if(!keepView){c.view=r.view;c.viewBy=by;c.viewAt=today();c.viewManual=false;}await saveCard(c);toast(keepView?'思路圖已更新':'AI 看法與思路圖已更新');viewCard(id);}
+      const {by,r}=await aiAnalyze(all,c.type,c.fileName,c.text,who);c.aiPending=false;c.aiWho='';c.aiErr='';AITRY.delete(c.id);c.mind=r.mind;c.mindBy=by;c.mindAt=today();if(!keepView){c.view=r.view;c.viewBy=by;c.viewAt=today();c.viewManual=false;}await saveCard(c);toast(keepView?'思路圖已更新':'AI 看法與思路圖已更新');viewCard(id);}
     catch(e){btn.disabled=false;msg.textContent='產生失敗：'+errTxt(e);}};
   $('#mmGen').onclick=()=>regen('#mmGen','#mmMsg');$('#vGen').onclick=()=>regen('#vGen','#vMsg');$('#vPaste').onclick=()=>pasteView(c);}
 function viewLines(t){return String(t||'').split(/\r?\n+/).map(x=>x.replace(/^\s*(?:[-*•・●▪︎]|\d+[.、)）]|[①-⑨])\s*/,'').trim()).filter(Boolean).slice(0,5);}
@@ -344,7 +345,7 @@ function renderForm(){const m=$('#main');const isNew=FID==='new';const cats=CATS
   <div class="prog" id="fMsg" style="${FMSG?'':'display:none'}">${esc(FMSG)}</div>
   ${FIMGS.length?`<div class="thumbs">${FIMGS.slice(0,6).map(o=>`<img src="${o.data}" alt="">`).join('')}${FIMGS.length>6?`<div class="note">…共 ${FIMGS.length} 頁</div>`:''}</div>
     <div class="note" style="margin-top:0">${typeName(F)}${F.fileName?'・'+esc(F.fileName):''}${F.mind?`・AI 看法與思路圖已產生（${esc(F.mindBy)}）`:''}</div>
-    <div class="btns" style="margin-top:4px"><button class="btn sm" id="fAi">${F.mind?'AI 重新分析':'AI 分析'}</button></div>`:''}
+    <div class="btns" style="margin-top:4px"><button class="btn sm" id="fAi">${F.mind?'AI 重新分析':'AI 分析'}</button>${aiBoth()?'<button class="btn sm" id="fAiC">用 Claude 分析</button>':''}</div>`:''}
   <div class="grid2"><div><label class="f">日期 <span class="req">＊</span></label><input type="date" id="fDate" value="${esc(F.date)}"><label class="chk"><input type="checkbox" id="fApx" ${F.dateApprox?'checked':''}>約（不確定是節目當天）</label></div>
   <div><label class="f">分類 <span class="req">＊</span></label><select id="fCat"><option value="">請選擇</option>${cats.map(c=>`<option ${c===F.cat?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new__">＋新增分類…</option></select></div></div>
   ${srcTxt?`<div class="note">日期來源：${srcTxt}</div>`:''}
@@ -363,7 +364,7 @@ function renderForm(){const m=$('#main');const isNew=FID==='new';const cats=CATS
   $('#fSpk').oninput=e=>F.speakers=splitNames(e.target.value);$('#fEv').oninput=e=>F.event=e.target.value;$('#fUrl').oninput=e=>F.url=e.target.value.trim();
   if($('#fSrc'))$('#fSrc').oninput=e=>F.srcCount=e.target.value;
   $('#fCat').onchange=e=>{if(e.target.value==='__new__'){const n=(prompt('新分類名稱')||'').trim();F.cat=n||'';F.catAuto=false;renderForm();}else{F.cat=e.target.value;F.catAuto=false;}};
-  if($('#fAi'))$('#fAi').onclick=()=>runAiForm(true);
+  if($('#fAi'))$('#fAi').onclick=()=>runAiForm(true);if($('#fAiC'))$('#fAiC').onclick=()=>runAiForm(true,'c');
   $('#fSave').onclick=saveForm;$('#fCancel').onclick=()=>{F=null;FID=null;history.length>1?history.back():(location.hash='#/home');};
   if($('#fDel'))$('#fDel').onclick=()=>delCard(cardById(F.id));}
 async function handleFiles(files){if(FBUSY){toast('還在處理上一批，請稍候');return;}
@@ -385,12 +386,12 @@ async function loadPdf(f){FBUSY=true;try{setMsg('讀取 PDF 中…');const pages
     FIMGS=pages.map(d=>({id:uid(),data:d}));FNEW=new Set(FIMGS.map(o=>o.id));setMsg('');renderForm();}
   catch(e){setMsg('PDF 讀取失敗：'+(e.message||e));FBUSY=false;return;}
   FBUSY=false;if(aiOn())runAiForm(false);}
-async function runAiForm(force){if(!aiOn()){alert('請先到設定頁填寫 Gemini 或 Claude 的金鑰。');return;}if(!FIMGS.length)return;
-  const form=F;FBUSY=true;if($('#fAi'))$('#fAi').disabled=true;
-  setMsg(`AI 分析中…${FIMGS.length>5?`（${FIMGS.length} 頁，約需 1 分鐘）`:''}`);
-  try{const {by,r}=await aiAnalyze(FIMGS.map(o=>o.data),F.type,F.fileName);if(F!==form)return;
-    applyAI(F,r,by,force);setMsg(`AI（${by}）已填入主旨、日期、AI 看法與思路圖，請確認後儲存。`);renderForm();}
-  catch(e){if(F===form){setMsg('AI 分析失敗：'+e.message+'。可以先自己填，儲存後再到檢視頁產生思路圖。');if($('#fAi'))$('#fAi').disabled=false;}}
+async function runAiForm(force,who){if(!aiOn()){alert('請先到設定頁填寫 Gemini 或 Claude 的金鑰。');return;}if(!FIMGS.length)return;
+  const form=F,lock=v=>['#fAi','#fAiC'].forEach(q=>{if($(q))$(q).disabled=v;});FBUSY=true;lock(true);
+  setMsg(`${who==='c'?'Claude':'AI'} 分析中…${FIMGS.length>5?`（${FIMGS.length} 頁，約需 1 分鐘）`:''}`);
+  try{const {by,r}=await aiAnalyze(FIMGS.map(o=>o.data),F.type,F.fileName,F.text,who);if(F!==form)return;
+    applyAI(F,r,by,force);F.aiPending=false;F.aiWho='';setMsg(`AI（${by}）已填入主旨、日期、AI 看法與思路圖，請確認後儲存。`);renderForm();}
+  catch(e){if(F===form){setMsg('AI 分析失敗：'+e.message+'。'+(aiBoth()&&who!=='c'?'可以按「用 Claude 分析」，或':'可以')+'先自己填，儲存後再到檢視頁產生思路圖。');lock(false);}}
   finally{FBUSY=false;}}
 function applyAI(c,r,by,force){
   if(r.title&&(!c.title||c.titleAuto||(force&&c.type==='img'))){c.title=String(r.title).trim();c.titleAuto=false;}
@@ -507,8 +508,9 @@ async function scanPdf(file){setMsg('讀取 PDF 中…');const pdf=await openPdf
 function joinLines(L){const g=[];for(let i=1;i<L.length;i++)g.push(L[i-1].y-L[i].y);const md=g.slice().sort((a,b)=>a-b)[Math.floor(g.length/2)]||0;let o='';
   L.forEach((r,i)=>{if(i)o+=g[i-1]>md*1.25?'\n':/[A-Za-z0-9,.%]$/.test(o)&&/^[A-Za-z0-9]/.test(r.t)?' ':'';o+=r.t;});return o;}
 
-/* ---------- AI（Gemini 為主，Claude 備援） ---------- */
-const aiOn=()=>!!(AI.gemini||AI.claude);
+/* ---------- AI（平常用 Gemini；Claude 只在使用者按下按鈕時使用，不自動切換） ---------- */
+const aiOn=()=>!!(AI.gemini||AI.claude);const aiBoth=()=>!!(AI.gemini&&AI.claude);
+const whoOf=w=>w==='c'&&AI.claude?'c':AI.gemini?'g':'c';
 function buildPrompt(type,n,fileName){
   const what=type==='deck'?`一份 ${n} 頁的財經簡報（檔名：${fileName||'未知'}），圖片依頁序排列`:'一張財經節目的一頁整理圖';
   return `以下是${what}。請只根據圖上的內容回答，不要加入圖上沒有的觀點、數字或人名，也不要給投資建議。全部用繁體中文，只輸出一個 JSON 物件，不要其他文字：
@@ -540,34 +542,36 @@ const aiMissing=()=>CARDS.filter(c=>!c.archived&&!c.aiPending&&!c.mind&&!c.view.
 /* 次數上限、塞車、斷網＝暫時性問題：保留在佇列，1→2→5→10→30 分鐘後自動再試 */
 function aiPause(why){if(AIQ.until>Date.now())return;const m=[1,2,5,10,30][Math.min(AIQ.step++,4)];AIQ.why=why;AIQ.until=Date.now()+m*60000;clearTimeout(AIQ.timer);AIQ.timer=setTimeout(()=>aiQueueRun(),m*60000+200);}
 function aiResume(){clearTimeout(AIQ.timer);AIQ.until=0;aiQueueRun();}
-async function aiStop(){clearTimeout(AIQ.timer);AIQ.until=0;for(const c of CARDS)if(c.aiPending&&!AIBUSY.has(c.id)){c.aiPending=false;c.aiErr=AIQ.why||'已停止';c.aiErrAt=today();await DB.put('cards',c);}AIQ.step=0;updateAiUI();}
-async function aiQueueRun(){if(AIQ.running||!aiOn()||AIQ.until>Date.now()||!CARDS.some(c=>c.aiPending))return;AIQ.running=true;AIQ.until=0;if(!AIQ.step)AIQ.done=0;updateAiUI();
-  const next=()=>CARDS.filter(x=>x.aiPending&&!AIBUSY.has(x.id)).sort((a,b)=>(AITRY.get(a.id)||0)-(AITRY.get(b.id)||0))[0];
+async function aiStop(){clearTimeout(AIQ.timer);AIQ.until=0;for(const c of CARDS)if(c.aiPending&&!AIBUSY.has(c.id)){c.aiPending=false;c.aiWho='';c.aiErr=AIQ.why||'手動停止';c.aiErrAt=today();await DB.put('cards',c);}AIQ.step=0;updateAiUI();}
+async function aiQueueRun(){if(AIQ.running||!aiOn()||AIQ.until>Date.now()||!CARDS.some(c=>c.aiPending))return;AIQ.running=true;AIQ.until=0;AIQ.why='';if(!AIQ.step)AIQ.done=0;updateAiUI();
+  const next=()=>CARDS.filter(x=>x.aiPending&&!AIBUSY.has(x.id)).sort((a,b)=>(whoOf(b.aiWho)==='c')-(whoOf(a.aiWho)==='c')||(AITRY.get(a.id)||0)-(AITRY.get(b.id)||0))[0];
   const work=async()=>{for(;;){if(AIQ.until)return;const c=next();if(!c)return;AIBUSY.add(c.id);
     try{const imgs=(await Promise.all(c.images.map(getImg))).filter(Boolean);if(!imgs.length){const er=new Error(noImgMsg());er.temp=!!imgErr;throw er;}
-      const {by,r}=await aiAnalyze(imgs,c.type,c.fileName,c.text);applyAI(c,r,by,false);AIQ.step=0;AITRY.delete(c.id);}
-    catch(e){if(e&&e.temp){AITRY.set(c.id,(AITRY.get(c.id)||0)+1);AIBUSY.delete(c.id);aiPause(e.message);return;}c.aiErr=errTxt(e);c.aiErrAt=today();}
-    c.aiPending=false;AIBUSY.delete(c.id);if(CARDS.includes(c))await saveCard(c);AIQ.done++;updateAiUI();}};
+      const {by,r}=await aiAnalyze(imgs,c.type,c.fileName,c.text,c.aiWho);if(c.aiPending)applyAI(c,r,by,false);AIQ.step=0;AITRY.delete(c.id);}
+    catch(e){if(e&&e.temp&&c.aiPending){AITRY.set(c.id,(AITRY.get(c.id)||0)+1);AIBUSY.delete(c.id);aiPause(e.message);return;}if(c.aiPending){c.aiErr=errTxt(e);c.aiErrAt=today();}}
+    c.aiPending=false;c.aiWho='';AIBUSY.delete(c.id);if(CARDS.includes(c))await saveCard(c);AIQ.done++;updateAiUI();}};
   try{await Promise.all([work(),work()]);}finally{AIQ.running=false;updateAiUI();if(!AIQ.until&&CARDS.some(c=>c.aiPending))setTimeout(aiQueueRun,500);}}
 function aiErrHtml(){const g={};for(const c of aiMissing())if(c.aiErr)g[c.aiErr]=(g[c.aiErr]||0)+1;const L=Object.entries(g).sort((a,b)=>b[1]-a[1]);
-  return L.length?`<div class="alert">上次分析失敗：${L.slice(0,3).map(([m,n])=>`${n} 筆｜${esc(m)}`).join('<br>')}</div>`:'';}
-function updateAiUIBox(){updateAiBoxOnly();}
-function updateAiBoxOnly(){const left=CARDS.filter(c=>c.aiPending).length,miss=aiMissing().length;
-  document.querySelectorAll('[data-aiq]').forEach(el=>{
+  return L.length?`<div class="alert">上次沒有完成：${L.slice(0,3).map(([m,n])=>`${n} 筆｜${esc(m)}`).join('<br>')}</div>`:'';}
+/* 指定這一批用哪個 AI；做完就清掉，下次仍從 Gemini 開始 */
+async function aiBatch(L,who){if(!L.length)return;if(who==='c'&&aiBoth()&&!confirm(`用 Claude 分析 ${L.length} 筆？\nClaude API 按用量計費。只跑這一批，之後仍用 Gemini。`))return;
+  for(const c of L){if(!CARDS.includes(c))continue;c.aiPending=true;c.aiWho=who;c.aiErr='';AITRY.delete(c.id);await DB.put('cards',c);}AIQ.step=0;updateAiUI();aiResume();}
+function updateAiBoxOnly(){const Q=CARDS.filter(c=>c.aiPending),left=Q.length,miss=aiMissing().length,gq=Q.filter(c=>whoOf(c.aiWho)==='g');
+  document.querySelectorAll('[data-aiq]').forEach(el=>{const on=(k,f)=>{const b=el.querySelector('['+k+']');if(b)b.onclick=f;};
     if(!AIQ.running&&left&&AIQ.until>Date.now()){const d=new Date(AIQ.until);
-      el.innerHTML=`<div class="info">AI 暫停，還有 ${left} 筆，${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 自動繼續<br><span style="font-weight:500">原因：${esc(AIQ.why)}${AI.claude?'':'（未填 Claude 金鑰，沒有備援）'}</span><div class="btns" style="margin-top:6px"><button class="btn sm" data-aigo>立即再試</button><button class="btn sm" data-aistop>停止</button></div></div>`;
-      el.querySelector('[data-aigo]').onclick=aiResume;el.querySelector('[data-aistop]').onclick=aiStop;return;}
-    if(AIQ.running||left)el.innerHTML=`<div class="info">AI 補分析中 ${AIQ.done}／${AIQ.done+left}（可以先做別的事，APP 不要關）</div>`;
-    else if(miss&&aiOn())el.innerHTML=`<div class="btns" style="margin:4px 0 6px"><button class="btn pri" data-aifill>AI 補分析（${miss} 筆還沒有 AI 結果）</button></div>${aiErrHtml()}`;
-    else el.innerHTML='';
-    const b=el.querySelector('[data-aifill]');if(b)b.onclick=async()=>{const L=aiMissing();for(const c of L){c.aiPending=true;c.aiErr='';await DB.put('cards',c);}AIQ.step=0;updateAiUI();aiResume();};});}
+      el.innerHTML=`<div class="info">AI 暫停，還有 ${left} 筆，${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 自動再試<br><span style="font-weight:500">原因：${esc(AIQ.why)}</span><div class="btns" style="margin-top:6px"><button class="btn sm" data-aigo>立即再試</button>${aiBoth()?(gq.length?`<button class="btn sm" data-aisw="c">改用 Claude（${gq.length} 筆）</button>`:`<button class="btn sm" data-aisw="">改回 Gemini（${left} 筆）</button>`):''}<button class="btn sm" data-aistop>停止</button></div></div>`;
+      on('data-aigo',aiResume);on('data-aistop',aiStop);on('data-aisw',()=>aiBatch(gq.length?gq:Q,gq.length?'c':''));return;}
+    if(AIQ.running||left){el.innerHTML=`<div class="info">AI 補分析中${aiBoth()?(gq.length<left?'（Claude）':'（Gemini）'):''} ${AIQ.done}／${AIQ.done+left}（可以先做別的事，APP 不要關）${left?'<div class="btns" style="margin-top:6px"><button class="btn sm" data-aistop>停止</button></div>':''}</div>`;on('data-aistop',aiStop);}
+    else if(miss&&aiOn()){el.innerHTML=`<div class="btns" style="margin:4px 0 6px"><button class="btn pri" data-aifill>AI 補分析（${miss} 筆${aiBoth()?'':'還沒有 AI 結果'}）</button>${aiBoth()?'<button class="btn" data-aifillc>用 Claude 補分析</button>':''}</div>${aiErrHtml()}`;
+      on('data-aifill',()=>aiBatch(aiMissing(),''));on('data-aifillc',()=>aiBatch(aiMissing(),'c'));}
+    else el.innerHTML='';});}
 function updateAiUI(){updateAiBoxOnly();if(document.getElementById('list')&&!/^#\/(view|edit|new|settings)/.test(location.hash))renderList(location.hash.startsWith('#/history'));}
-async function aiAnalyze(dataUrls,type,fileName,text){
+async function aiAnalyze(dataUrls,type,fileName,text,who){
+  if(!aiOn())throw new Error('尚未設定 AI 金鑰');const cl=whoOf(who)==='c',by=cl?'Claude':'Gemini';
   const big=type==='deck'?1000:1200;const b64s=[];for(const d of dataUrls)b64s.push(await shrink(d,big,0.75));
-  let temp=false;const prompt=buildPrompt(type,dataUrls.length,fileName)+(text?`\n\n以下是同一主題的文字分析，和圖片一起作為依據（視同圖上內容）：\n${text.slice(0,4000)}`:'');const errs=[];
-  if(AI.gemini){try{return {by:'Gemini',r:parseAI(await withRetry(()=>callGemini(prompt,b64s),[4000,10000]))};}catch(e){temp=temp||retryable(e);errs.push('Gemini：'+errTxt(e));}}
-  if(AI.claude){try{return {by:'Claude',r:parseAI(await withRetry(()=>callClaude(prompt,b64s),[6000]))};}catch(e){temp=temp||retryable(e);errs.push('Claude：'+errTxt(e));}}
-  if(!errs.length)throw new Error('尚未設定 AI 金鑰');const er=new Error(errs.join('；'));er.temp=temp;throw er;}
+  const prompt=buildPrompt(type,dataUrls.length,fileName)+(text?`\n\n以下是同一主題的文字分析，和圖片一起作為依據（視同圖上內容）：\n${text.slice(0,4000)}`:'');
+  try{return {by,r:parseAI(await (cl?withRetry(()=>callClaude(prompt,b64s),[6000]):withRetry(()=>callGemini(prompt,b64s),[4000,10000])))};}
+  catch(e){const er=new Error(by+'：'+errTxt(e));er.temp=retryable(e);throw er;}}
 async function testAI(which){toast('測試中…');try{const t=which==='g'?await callGemini('只回覆 OK 兩個字',[]):await callClaude('只回覆 OK 兩個字',[]);alert((which==='g'?'Gemini':'Claude')+' 連線成功：'+String(t).trim().slice(0,30));}
   catch(e){alert((which==='g'?'Gemini':'Claude')+' 失敗：'+(e.message==='Failed to fetch'?'網路連線失敗':e.message));}}
 
@@ -649,9 +653,9 @@ function gasCode(){return GAS_CODE.replace('__TOKEN__',String(SYNC.token).replac
 /* ---------- 設定 ---------- */
 function viewSettings(){$('#ttl').textContent='設定';const m=$('#main');const used={};CARDS.forEach(c=>used[c.cat]=(used[c.cat]||0)+1);
   m.innerHTML=`<div class="sec"><div class="st">AI 金鑰<small>只存在這支手機，不會上傳</small></div>
-    <label class="f">Gemini API 金鑰 <span class="hint">主要使用</span></label><input type="password" id="aiG" value="${esc(AI.gemini)}" autocomplete="off">
+    <label class="f">Gemini API 金鑰 <span class="hint">平常使用</span></label><input type="password" id="aiG" value="${esc(AI.gemini)}" autocomplete="off">
     <label class="f">Gemini 模型 <span class="hint">預設 gemini-flash-latest（自動用最新版）</span></label><input type="text" id="aiGM" value="${esc(AI.gModel)}" autocomplete="off">
-    <label class="f">Claude API 金鑰 <span class="hint">Gemini 失敗時改用</span></label><input type="password" id="aiC" value="${esc(AI.claude)}" autocomplete="off">
+    <label class="f">Claude API 金鑰 <span class="hint">按下 Claude 按鈕才會使用</span></label><input type="password" id="aiC" value="${esc(AI.claude)}" autocomplete="off">
     <label class="f">Claude 模型</label><input type="text" id="aiCM" value="${esc(AI.cModel)}" autocomplete="off">
     <div class="btns"><button class="btn pri" id="aiSave">儲存</button><button class="btn" id="aiTG">測試 Gemini</button><button class="btn" id="aiTC">測試 Claude</button></div>
     <div class="note">清除瀏覽資料後金鑰要重新填，請另外記下來。</div></div>
