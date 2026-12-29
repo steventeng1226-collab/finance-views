@@ -131,7 +131,7 @@ label.f .req{color:var(--red)} label.f .hint{font-weight:500;color:var(--ink2);f
 </nav>
 <script>
 'use strict';
-const APP_VERSION='v1.14.0';
+const APP_VERSION='v1.14.1';
 const DEFAULT_CATS=['市場判讀','總經利率','產業','個股','投資心法'];
 const RATES=['說中','部分','沒說中','還看不出'];
 let CARDS=[],CATS=DEFAULT_CATS.slice();
@@ -406,10 +406,13 @@ function applyAI(c,r,by,force){
   if((!c.cat||c.catAuto)&&CATS.includes(r.category)){c.cat=r.category;c.catAuto=false;}
   if(r.mind){c.mind=r.mind;c.mindBy=by;c.mindAt=today();}
   if(r.view&&r.view.length){c.view=r.view;c.viewBy=by;c.viewAt=today();}}
-function dupOf(c){return CARDS.find(x=>x.id!==c.id&&((c.fileName&&x.fileName===c.fileName)||(x.date===c.date&&x.title.trim()===c.title.trim())));}
+/* 同一個檔案重複下載會變成「xxx (1).pdf」，比對時視為同一個檔名 */
+const normName=n=>String(n||'').replace(/\s*[（(]\d{1,3}[)）](?=(\.[^.#\s]+)?(#P\d+)?$)/,'').trim().toLowerCase();
+const sameName=(a,b)=>!!a&&!!b&&normName(a)===normName(b);
+function dupOf(c){return CARDS.find(x=>x.id!==c.id&&(sameName(x.fileName,c.fileName)||(x.date===c.date&&x.title.trim()===c.title.trim())));}
 /* 先暫存：不填欄位也能存，主旨用檔名、分類先放預設，之後 AI 分析時補上 */
 async function holdForm(){if(!FIMGS.length)return;const b=$('#fHold');if(b&&b.disabled)return;const dp=dupOf(F);
-  if(dp&&F.fileName&&dp.fileName===F.fileName&&!confirm(`可能重複：已有一筆「${dp.date}｜${dp.title}」（同檔名）。仍要暫存？`))return;
+  if(dp&&sameName(dp.fileName,F.fileName)&&!confirm(`可能重複：已有一筆「${dp.date}｜${dp.title}」（同檔名）。仍要暫存？`))return;
   if(b)b.disabled=true;if(FCTX)FCTX.ac.abort();
   F.title=F.title.trim();F.show=F.show.trim();F.event=F.event.trim();if(!F.title){F.title=stripExt(F.fileName)||'（待補主旨）';F.titleAuto=true;}
   if(!F.date){F.date=today();F.dateApprox=true;F.dateSrc='檔案';}if(!F.cat)autoCat(F);F.aiHold=true;await commitForm('已暫存，之後按「AI 補分析」');}
@@ -417,7 +420,7 @@ async function saveForm(){if(FBUSY&&!confirm('AI 還在分析，現在儲存就�
   F.title=F.title.trim();F.show=F.show.trim();F.event=F.event.trim();const miss=[];if(!F.date)miss.push('日期');if(!F.cat)miss.push('分類');if(!F.title)miss.push('主旨');
   if(miss.length){alert('請填寫：'+miss.join('、'));return;}
   if(FID==='new'&&!FIMGS.length&&!confirm('還沒有選圖片或 PDF，仍要儲存？'))return;
-  const dp=dupOf(F);if(dp&&!confirm(`可能重複：已有一筆「${dp.date}｜${dp.title}」${dp.fileName&&dp.fileName===F.fileName?'（同檔名）':''}。仍要儲存？`))return;
+  const dp=dupOf(F);if(dp&&!confirm(`可能重複：已有一筆「${dp.date}｜${dp.title}」${sameName(dp.fileName,F.fileName)?'（同檔名）':''}。仍要儲存？`))return;
   await commitForm('已儲存');}
 async function commitForm(done){
   if(!CATS.includes(F.cat)){CATS.push(F.cat);await saveCats();}
@@ -429,7 +432,7 @@ async function commitForm(done){
 async function removeCards(list){const ids=new Set(list.map(c=>c.id));
   for(const c of list){for(const i of c.images){await DB.del('images',i);IMG.delete(i);}await DB.del('cards',c.id);queueDelete(c.id);}
   CARDS=CARDS.filter(x=>!ids.has(x.id));}
-function dupGroups(){const g={};for(const c of CARDS)if(c.fileName)(g[c.fileName]=g[c.fileName]||[]).push(c);return Object.values(g).filter(a=>a.length>1);}
+function dupGroups(){const g={};for(const c of CARDS)if(c.fileName){const k=normName(c.fileName);(g[k]=g[k]||[]).push(c);}return Object.values(g).filter(a=>a.length>1);}
 const richness=c=>(c.mind?2:0)+(c.view.length?2:0)+c.notes.length*2+(c.rating?2:0)+(c.titleAuto?0:1)+(c.event?1:0);
 /* 比對圖片內容：縮成 64×64 灰階後比較，同檔名但不同圖不算重複 */
 function imgSig(d){return new Promise(res=>{const im=new Image();im.onload=()=>{const w=im.width,h=im.height,cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
@@ -458,7 +461,7 @@ function pick(title,opts){return new Promise(res=>{const b=document.createElemen
   document.body.appendChild(b);b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{b.remove();res(+x.dataset.k);});});}
 function autoCat(c){const m=FC&&CATS.includes(FC);c.cat=m?FC:CATS[0];c.catAuto=!m;}
 async function pdfSplit(f,sc){
-  const base=f.name;if(CARDS.some(c=>c.fileName&&c.fileName.startsWith(base+'#P'))&&!confirm('這份 PDF 好像已經拆頁匯入過了，仍要再匯入一次？'))return;
+  const base=f.name,nb=normName(base)+'#p';if(CARDS.some(c=>normName(c.fileName).startsWith(nb))&&!confirm('這份 PDF 好像已經拆頁匯入過了，仍要再匯入一次？'))return;
   FBUSY=true;let pages;
   try{setMsg('讀取 PDF 中…');pages=await pdfToImages(f,(i,n)=>setMsg(`轉換頁面 ${i}／${n}…`),2400,sc&&sc.img);}
   catch(e){FBUSY=false;setMsg('PDF 讀取失敗：'+(e.message||e));return;}
@@ -471,7 +474,7 @@ async function pdfSplit(f,sc){
   finally{FBUSY=false;setMsg('');}
   F=null;FID=null;toast(`已建立 ${pages.length} 筆${aiOn()?'，AI 在背景補分析':''}`,3500);location.hash='#/home';aiResume();}
 async function batchImport(files){
-  const dups=files.filter(f=>CARDS.some(c=>c.fileName===f.name));let list=files;
+  const dups=files.filter(f=>CARDS.some(c=>sameName(c.fileName,f.name)));let list=files;
   if(dups.length&&confirm(`其中 ${dups.length} 張已經匯入過（同檔名）。要略過這些嗎？\n按「取消」＝全部再匯入一次。`))list=files.filter(f=>!dups.includes(f));
   if(!list.length){toast('沒有新的圖片');return;}
   FBUSY=true;let ok=0;
@@ -605,8 +608,9 @@ async function aiAnalyze(dataUrls,type,fileName,text,who,ctx){
   const prompt=buildPrompt(type,dataUrls.length,fileName)+(text?`\n\n以下是同一主題的文字分析，和圖片一起作為依據（視同圖上內容）：\n${text.slice(0,4000)}`:'');
   try{return {by,r:parseAI(await (cl?withRetry(()=>callClaude(prompt,b64s,ctx,ms),[6000]):withRetry(()=>callGemini(prompt,b64s,ctx,ms),[4000,10000])))};}
   catch(e){const er=new Error(by+'：'+errTxt(e));er.temp=retryable(e);throw er;}}
-async function testAI(which){toast('測試中…');try{const t=which==='g'?await callGemini('只回覆 OK 兩個字',[]):await callClaude('只回覆 OK 兩個字',[]);alert((which==='g'?'Gemini':'Claude')+' 連線成功：'+String(t).trim().slice(0,30));}
-  catch(e){alert((which==='g'?'Gemini':'Claude')+' 失敗：'+(e.message==='Failed to fetch'?'網路連線失敗':e.message));}}
+async function testAI(which){const nm=which==='g'?'Gemini':'Claude';toast(`測試 ${nm} 中…`,31000);const off=ticker(x=>toast(`測試 ${nm} 中… 已等 ${x} 秒（最多 30 秒）`,31000));
+  try{const t=which==='g'?await callGemini('只回覆 OK 兩個字',[],null,30000):await callClaude('只回覆 OK 兩個字',[],null,30000);off();document.querySelectorAll('.toast').forEach(e=>e.remove());alert((which==='g'?'Gemini':'Claude')+' 連線成功：'+String(t).trim().slice(0,30));}
+  catch(e){off();document.querySelectorAll('.toast').forEach(e=>e.remove());alert((which==='g'?'Gemini':'Claude')+' 失敗：'+(e.message==='Failed to fetch'?'網路連線失敗':e.message));}}
 
 /* ---------- 從手機分享進來 ---------- */
 async function takeShared(){const out=[];try{const cache=await caches.open('finview-share');const ks=await cache.keys();
